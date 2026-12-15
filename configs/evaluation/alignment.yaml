@@ -1,0 +1,16 @@
+samples:
+  en: 863
+  zh: 809
+units:
+  en: 9178
+  zh: 9620
+reference: MFA words
+metric: boundary_mae_ms
+profiles: [cosy-fulltext, qwen-fulltext, voxcpm2, dots-fulltext]
+free:
+  units:
+    en: 9182
+    zh: 16036
+  reference: MFA text units
+  seed: 20260810
+domain_weights: {real: 0.5, free: 0.5}

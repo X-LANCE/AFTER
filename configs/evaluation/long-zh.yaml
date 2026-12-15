@@ -1,0 +1,133 @@
+best:
+- paraformer
+- qwen
+engines:
+  nisqa:
+    engine: nisqa_tts
+    semantics:
+      decoding: null
+      metric_definition:
+        across_trials: arithmetic_mean
+        short_audio: one complete window
+        stride_seconds: 10
+        tail: keep; merge into previous when shorter than 1 second
+        window_seconds: 10
+        within_sample: duration_weighted_mean
+      model:
+        id: NISQA-TTS
+      normalization:
+        mono: true
+        resample: checkpoint
+  paraformer:
+    engine: paraformer
+    semantics:
+      decoding:
+        batch_size_s: 300
+        language: zh
+        window_seconds: 60
+      model:
+        id: paraformer
+      normalization: seedtts-official-v1
+  qwen:
+    engine: qwen3_asr
+    semantics:
+      decoding:
+        dtype: bfloat16
+        language: zh
+        max_inference_batch_size: 1
+        max_new_tokens: 8192
+        window_seconds: 60
+      model:
+        id: Qwen3ASR
+      normalization: seedtts-official-v1
+  wavlm:
+    engine: wavlm_windowed
+    semantics:
+      decoding: null
+      metric_definition:
+        across_trials: arithmetic_mean
+        short_audio: one complete window
+        stride_seconds: 10
+        tail: keep; merge into previous when shorter than 1 second
+        window_seconds: 10
+        within_sample: duration_weighted_mean
+      model:
+        id: wavlm-large-sv
+      normalization:
+        mono: true
+        resample_hz: 16000
+        trim_silence: false
+ids:
+- long_zh_102
+- long_zh_108
+- long_zh_111
+- long_zh_116
+- long_zh_120
+- long_zh_122
+- long_zh_124
+- long_zh_13
+- long_zh_142
+- long_zh_146
+- long_zh_148
+- long_zh_150
+- long_zh_157
+- long_zh_16
+- long_zh_163
+- long_zh_17
+- long_zh_171
+- long_zh_176
+- long_zh_179
+- long_zh_202
+- long_zh_213
+- long_zh_219
+- long_zh_226
+- long_zh_230
+- long_zh_236
+- long_zh_240
+- long_zh_242
+- long_zh_250
+- long_zh_251
+- long_zh_272
+- long_zh_275
+- long_zh_280
+- long_zh_290
+- long_zh_3
+- long_zh_310
+- long_zh_314
+- long_zh_317
+- long_zh_318
+- long_zh_323
+- long_zh_331
+- long_zh_336
+- long_zh_34
+- long_zh_343
+- long_zh_344
+- long_zh_353
+- long_zh_358
+- long_zh_360
+- long_zh_367
+- long_zh_368
+- long_zh_377
+- long_zh_42
+- long_zh_44
+- long_zh_5
+- long_zh_50
+- long_zh_55
+- long_zh_68
+- long_zh_73
+- long_zh_77
+- long_zh_8
+- long_zh_83
+- long_zh_88
+- long_zh_91
+- long_zh_92
+- long_zh_94
+- long_zh_97
+samples: 65
+seeds:
+- 42
+- 1926
+- 2026
+length_overrides:
+  qwen3_tts:
+    max_new_tokens: 4096

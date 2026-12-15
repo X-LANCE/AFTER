@@ -1,0 +1,37 @@
+name: cosy-rl-streaming
+family: cosyvoice3
+input_mode: streaming
+model_id: Fun-CosyVoice3-0.5B-2512_RL
+revision: 29e01c4e8d000f4bcd70751be16fa94bf3d85a18
+generation:
+  precision: bfloat16
+efficient: false
+hmm_sha256: eca4be928898f7d62cbc1d3e3bbb27730f877b2c485f462fcdece1c4ccd61ed3
+aci2:
+  heads:
+  - - 9
+    - 12
+  - - 17
+    - 7
+  - - 17
+    - 2
+  - - 12
+    - 5
+  - - 17
+    - 4
+  - - 17
+    - 1
+  - - 17
+    - 6
+  - - 17
+    - 5
+  - - 12
+    - 6
+  strength: 0.99
+  tau: 0.01
+calibration: {}
+repo: FunAudioLLM/Fun-CosyVoice3-0.5B-2512
+model_weight: llm.rl.pt
+speech_token_size: 6561
+stream_speech_chunk: 15
+stream_text_chunk: 5

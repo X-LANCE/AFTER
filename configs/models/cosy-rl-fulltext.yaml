@@ -1,0 +1,35 @@
+name: cosy-rl-fulltext
+family: cosyvoice3
+input_mode: fulltext
+model_id: Fun-CosyVoice3-0.5B-2512_RL
+revision: 29e01c4e8d000f4bcd70751be16fa94bf3d85a18
+generation:
+  precision: float32
+efficient: false
+hmm_sha256: 89cc384a6ec4c97ab3ae00091939edc1ceb0502096d6505e0415f34d5fc4b2e2
+aci2:
+  heads:
+  - - 17
+    - 7
+  - - 9
+    - 12
+  - - 12
+    - 6
+  - - 17
+    - 4
+  - - 17
+    - 2
+  - - 13
+    - 12
+  - - 17
+    - 1
+  - - 17
+    - 5
+  strength: 0.99
+  tau: 0.01
+calibration: {}
+repo: FunAudioLLM/Fun-CosyVoice3-0.5B-2512
+model_weight: llm.rl.pt
+speech_token_size: 6561
+stream_speech_chunk: 15
+stream_text_chunk: 5

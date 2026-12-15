@@ -1,0 +1,40 @@
+best:
+- paraformer
+- qwen
+engines:
+  paraformer:
+    engine: paraformer
+    semantics:
+      decoding:
+        batch_size_s: 300
+        language: zh
+      model:
+        id: paraformer
+      normalization: seedtts-official-v1
+  qwen:
+    engine: qwen3_asr
+    semantics:
+      decoding:
+        dtype: bfloat16
+        language: zh
+        max_inference_batch_size: 1
+        max_new_tokens: 1024
+      model:
+        id: Qwen3ASR
+      normalization: seedtts-official-v1
+  wavlm:
+    engine: wavlm
+    semantics:
+      decoding: null
+      model:
+        id: wavlm-large-sv
+      normalization:
+        mono: true
+        resample_hz: 16000
+        trim_silence: false
+samples: 400
+seeds:
+- 42
+- 1926
+- 2026
+length_overrides: {}

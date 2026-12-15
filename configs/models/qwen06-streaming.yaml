@@ -1,0 +1,34 @@
+name: qwen06-streaming
+family: qwen3_tts
+input_mode: streaming
+model_id: Qwen/Qwen3-TTS-12Hz-0.6B-Base
+revision: 5d83992436eae1d760afd27aff78a71d676296fc
+generation:
+  do_sample: true
+  max_new_tokens: 750
+  precision: bfloat16
+  repetition_penalty: 1.05
+  subtalker_dosample: true
+  subtalker_temperature: 0.9
+  subtalker_top_k: 50
+  subtalker_top_p: 1.0
+  temperature: 0.9
+  top_k: 50
+  top_p: 1.0
+efficient: false
+hmm_sha256: 1fdceec5c4641723fde7c86ae3e4400b9e7945fcbba06734f3fac63356a14079
+aci2:
+  heads:
+  - - 6
+    - 13
+  - - 7
+    - 1
+  - - 6
+    - 14
+  - - 7
+    - 2
+  - - 7
+    - 6
+  strength: 0.95
+  tau: 0.01
+calibration: {}

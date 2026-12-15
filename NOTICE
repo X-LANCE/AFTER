@@ -1,0 +1,56 @@
+AFTER
+
+The original AFTER code and the fitted HMMs and alignment calibration
+weights distributed in weights.zip are licensed under the Apache License,
+Version 2.0. See LICENSE or https://www.apache.org/licenses/LICENSE-2.0.
+Evaluation data and third-party assets retain their own terms.
+
+Software and models
+
+after_tts/tts_evaluation/seedtts_asr.py adapts FAIRTTS normalization.
+Copyright 2026 Alibaba Cloud. Apache License 2.0. The optional punctuation
+fallback was removed. See licenses/FAIRTTS-Apache-2.0.txt.
+
+The Free evaluation recordings were synthesized with these four models,
+each licensed under the Apache License, Version 2.0.
+
+- Qwen Team, Qwen3-TTS-12Hz-1.7B-Base
+  https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base
+- FunAudioLLM, Fun-CosyVoice3-0.5B-2512 (Base)
+  https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512
+- OpenBMB, VoxCPM2
+  https://huggingface.co/openbmb/VoxCPM2
+- dots-studio, dots.tts-base
+  https://huggingface.co/dots-studio/dots.tts-base
+
+Upstream source is referenced by Git commit. Each dependency retains its own
+license and notices. Matcha-TTS uses MIT. NISQA source uses MIT and its
+pretrained weights have separate CC BY-NC-SA 4.0 terms. UniSpeech speaker
+verification code and speaker models have separate terms, including
+CC BY-SA 3.0 for the speaker model. No upstream model weights are included.
+
+Evaluation data
+
+The alignment texts and Real recording references come from Seed-TTS-Eval
+(ByteDance, https://github.com/BytedanceSpeech/seed-tts-eval). Real includes
+manifests and Montreal Forced Aligner word intervals. Obtain original
+recordings separately and observe the applicable dataset terms, including
+those of Common Voice and DiDiSpeech-2. Extended English hard targets draw
+on TwistList (Loakman, Tang and Lin, ACL 2023) and English adaptations of
+Seed-TTS hard targets.
+
+Free uses the same texts with voice prompts from the following corpora.
+
+- LibriTTS, Heiga Zen and collaborators at Google Speech and Google Brain,
+  derived from LibriSpeech source materials. CC BY 4.0.
+  https://www.openslr.org/60/
+  https://creativecommons.org/licenses/by/4.0/
+- AISHELL-3, Yao Shi, Hui Bu, Xin Xu, Shaoji Zhang and Ming Li.
+  Apache License, Version 2.0.
+  https://www.openslr.org/93/
+  https://www.apache.org/licenses/LICENSE-2.0
+
+The prompts conditioned speech synthesis. The Free files contain the
+resulting synthetic speech, alignment features and text-unit annotations.
+Original prompt and target audio are excluded. Prompt IDs and hashes are
+provided for attribution. No speaker endorsement or permission is implied.

@@ -1,0 +1,196 @@
+<div align="center">
+
+<a href="https://x-lance.github.io/AFTER/">
+  <img src="docs/cover.svg" alt="AFTER — Intrinsic Alignment Feedback for Robust and Alignment-Aware Text-to-Speech" width="100%" />
+</a>
+
+<a href="https://x-lance.github.io/AFTER/"><img src="docs/project.svg" width="18.6%" height="36" alt="Project page" /></a><a href="https://arxiv.org/abs/2612.21839"><img src="docs/arxiv.svg" width="18.6%" height="36" alt="arXiv:2612.21839" /></a><a href="#agent-setup"><img src="docs/agent.svg" width="18.6%" height="36" alt="Agent setup" /></a><a href="docs/guide.md"><img src="docs/guide.svg" width="18.6%" height="36" alt="User guide" /></a><a href="LICENSE"><img src="docs/license.svg" width="18.6%" height="36" alt="Apache 2.0" /></a>
+
+</div>
+
+In full-duplex dialogue, a voice assistant must deliver long or difficult
+replies without skipping or repeating words. When a user interrupts, it also
+needs to know how much of its reply it has spoken. The attention patterns of selected heads in a pretrained
+autoregressive text-to-speech (TTS) model provide evidence of its current
+position in the text. **AFTER** uses this intrinsic alignment feedback to guide decoding
+and estimate when each word or character is spoken, without fine-tuning
+the TTS model. [Discuss the paper on alphaXiv](https://www.alphaxiv.org/abs/2612.21839).
+
+![AFTER infers alignment states from attention. ACI 2 guides decoding, and alignment calibration estimates word or character boundaries.](docs/overview.svg)
+
+## Performance
+
+![Speech synthesis and alignment calibration. English WER bars start at 4%. Chinese CER and boundary MAE bars start at zero.](docs/performance.svg)
+
+Across four TTS families, **Attention-Constrained Inference 2 (ACI 2)** reduced
+English WER by up to **25.7%** and Chinese CER by up to **45.2%** relative
+to unconstrained decoding on challenging texts. On long texts, Qwen3-TTS and
+VoxCPM2 also made fewer errors with ACI 2 while maintaining comparable
+speaker similarity and predicted speech quality.
+On a speaker-disjoint test of recorded and generated speech, **Alignment
+Calibration** reduced mean boundary error from **290 to 45 ms** in English
+and from **278 to 54 ms** in Mandarin offline. With two frames of lookahead,
+the corresponding errors were **56 and 63 ms**. These averages give equal
+weight to the four full-text models and the two speech sources.
+
+## Supported models
+
+<table>
+  <thead>
+    <tr><th>Family</th><th>Model ID</th><th>Input Mode</th><th>ACI 2</th><th>Alignment Calibration</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th rowspan="4">Qwen3-TTS</th>
+      <td rowspan="2"><a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base">Qwen/Qwen3-TTS-12Hz-1.7B-Base</a></td>
+      <td>fulltext</td>
+      <td rowspan="2">✓</td>
+      <td>✓</td>
+    </tr>
+    <tr>
+      <td>streaming</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td rowspan="2"><a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base">Qwen/Qwen3-TTS-12Hz-0.6B-Base</a></td>
+      <td>fulltext</td>
+      <td rowspan="2">✓</td>
+      <td rowspan="2">—</td>
+    </tr>
+    <tr>
+      <td>streaming</td>
+    </tr>
+    <tr>
+      <th rowspan="4">CosyVoice3</th>
+      <td rowspan="2"><a href="https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512/blob/main/llm.pt">Fun-CosyVoice3-0.5B-2512</a></td>
+      <td>fulltext</td>
+      <td rowspan="2">✓</td>
+      <td>✓</td>
+    </tr>
+    <tr>
+      <td>streaming</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td rowspan="2"><a href="https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512/blob/main/llm.rl.pt">Fun-CosyVoice3-0.5B-2512_RL</a></td>
+      <td>fulltext</td>
+      <td rowspan="2">✓</td>
+      <td rowspan="2">—</td>
+    </tr>
+    <tr>
+      <td>streaming</td>
+    </tr>
+    <tr>
+      <th>VoxCPM2</th>
+      <td><a href="https://huggingface.co/openbmb/VoxCPM2">openbmb/VoxCPM2</a></td>
+      <td>fulltext</td>
+      <td>✓</td>
+      <td>✓</td>
+    </tr>
+    <tr>
+      <th rowspan="2">dots.tts</th>
+      <td><a href="https://huggingface.co/dots-studio/dots.tts-base">dots-studio/dots.tts-base</a></td>
+      <td>fulltext</td>
+      <td>✓</td>
+      <td>✓</td>
+    </tr>
+    <tr>
+      <td><a href="https://huggingface.co/dots-studio/dots.tts-soar">dots-studio/dots.tts-soar</a></td>
+      <td>fulltext</td>
+      <td>✓</td>
+      <td>—</td>
+    </tr>
+  </tbody>
+</table>
+
+## Usage
+
+### Agent setup
+
+Copy this prompt into your coding agent.
+
+```text
+Open my local AFTER checkout and locate its matching weights.zip.
+Read docs/guide.md and NOTICE. Check my hardware, tools and local weights.
+Recommend one compatible model and setup. Ask me which model to use, where
+to run it, whether to synthesize speech or calibrate alignment, and which
+inputs to use.
+Default to full text. Confirm paid resources or large downloads first.
+Use an isolated environment, the pinned SDK and the matching method bundle.
+Keep my audio local unless I agree. Run the model check and one real example.
+Show the output, the command to repeat it and any missing assets.
+```
+
+### Load a model
+
+Follow the [installation guide](docs/guide.md#install-and-run) for one model
+family. Download `weights.zip` and `SHA256SUMS` from the [matching release](https://github.com/X-LANCE/AFTER/releases)
+and unpack the verified weights in the checkout. The example uses a local
+model snapshot in `base/`.
+Omit `base` to download the pinned revision on first use.
+
+```python
+from after_tts import Calibration, TTS, VoicePrompt
+
+model_id = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+model = TTS.from_pretrained(model_id, input_mode="fulltext", base="base")
+```
+
+### Speech synthesis
+
+Use a short reference recording and its exact transcript. Set `language="zh"`
+for Mandarin. English is the default.
+
+```python
+prompt = VoicePrompt(audio="prompt.wav", text="The sun came out this morning.")
+text = "The rain in Spain stays mainly in the plain."
+
+model.generate(text, prompt=prompt).save("original.wav")
+model.generate(text, prompt=prompt, aci2=True).save("controlled.wav")
+```
+
+### Streaming text input
+
+Change the input mode when loading the model. Pass the complete request to
+`generate`. The adapter reveals text incrementally and returns a complete waveform.
+
+```python
+streaming = TTS.from_pretrained(model_id, input_mode="streaming", base="base")
+result = streaming.generate(text, prompt=prompt, aci2=True)
+result.save("streaming.wav")
+```
+
+### Alignment Calibration
+
+Pass a recording and its transcript to `model.align` to estimate word or
+character boundaries. Offline calibration uses the full recording. Online
+calibration simulates a fixed lookahead on the same recording. Both return
+all timestamps together.
+
+```python
+recording = dict(text="The sun came out this morning.", audio="prompt.wav")
+aligned = model.align(**recording)
+for unit, ((start, _), (end, _)) in zip(aligned["units"], aligned["boundaries"]):
+    print(f"{unit}  {start:.3f}–{end:.3f} s")
+
+online = model.align(**recording, calibration=Calibration.online(lookahead=1))
+```
+
+[Batch synthesis](docs/guide.md#synthesize-speech) · [Efficient inference](docs/guide.md#efficient-inference) · [Training](docs/guide.md#fit-on-your-own-recordings) · [Evaluation](docs/guide.md#evaluation) · [Usage terms](NOTICE)
+
+## Evaluation sets
+
+- **extended-en-hard** contains 400 challenging English texts and references
+  to the corresponding Seed-TTS-Eval prompts.
+- **alignment-test** pairs 1,672 English and Mandarin texts with **Real**
+  recording manifests and MFA boundaries, plus **Free** synthetic speech
+  from four models. Each model has 1,672 FLAC files, annotations and
+  generation-time feature tracks.
+
+See the [evaluation guide](docs/guide.md#evaluation) for the files and scoring protocol.
+
+## License
+
+The AFTER code, fitted HMMs and alignment calibration weights are licensed
+under [Apache 2.0](LICENSE). Evaluation data and third-party components
+retain their own terms. See [NOTICE](NOTICE).

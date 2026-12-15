@@ -1,0 +1,8 @@
+epochs: 100
+batch_size: 104
+seed: 20260810
+learning_rate: 0.001
+final_rate: 0.00003
+weight_decay: 0.01
+dropout: 0.35
+clip: 1.0

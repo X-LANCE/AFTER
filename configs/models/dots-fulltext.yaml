@@ -1,0 +1,72 @@
+name: dots-fulltext
+family: dots_tts
+input_mode: fulltext
+model_id: dots-studio/dots.tts-base
+revision: b5aac65a395e04a60a8dacd4e2f4aadc5ad3dbe1
+generation:
+  guidance_scale: 1.2
+  max_generate_length: 500
+  normalize_text: false
+  num_steps: 10
+  ode_method: euler
+  precision: bfloat16
+  speaker_scale: 1.5
+efficient: true
+hmm_sha256: 722899c8061e7c57f0cc082797a2834826486367a4808df93c03a2d70b9ec4bd
+aci2:
+  heads:
+  - - 18
+    - 12
+  - - 18
+    - 8
+  - - 28
+    - 1
+  - - 28
+    - 3
+  - - 28
+    - 5
+  - - 27
+    - 5
+  - - 27
+    - 6
+  - - 24
+    - 9
+  - - 18
+    - 10
+  - - 27
+    - 1
+  - - 26
+    - 8
+  - - 26
+    - 10
+  - - 18
+    - 7
+  - - 26
+    - 7
+  - - 20
+    - 5
+  - - 28
+    - 9
+  strength: 0.99
+  tau: 0.01
+calibration:
+  online-0:
+    sha256: 74f54f23387c3b6c731fbc104df26067807df8026080dc73c38e3574dcaced9c
+  online-1:
+    sha256: c2b3227a0ee78e7412ba99ea5b311975356fa6dbae8b45b818e1e2877f414415
+  online-2:
+    sha256: c807e70320876fd7521bde5eaa755d62f9f88b64226ecaa5c04d74ddcb2aeded
+  offline:
+    sha256: 95926329e7dc65a8a18078c36f093042abd5eff2986c1fbb7db464e0128f6c4b
+  absolute:
+    sha256: a70099aaf6baeb1408696e999dea04445afb0a12d35f475586976b1c324d86f0
+calibration_heads:
+- - 18
+  - 12
+- - 18
+  - 8
+- - 28
+  - 1
+- - 28
+  - 3
+frame_seconds: 0.16

@@ -1,0 +1,32 @@
+name: qwen-streaming
+family: qwen3_tts
+input_mode: streaming
+model_id: Qwen/Qwen3-TTS-12Hz-1.7B-Base
+revision: fd4b254389122332181a7c3db7f27e918eec64e3
+generation:
+  do_sample: true
+  max_new_tokens: 750
+  precision: bfloat16
+  repetition_penalty: 1.05
+  subtalker_dosample: true
+  subtalker_temperature: 0.9
+  subtalker_top_k: 50
+  subtalker_top_p: 1.0
+  temperature: 0.9
+  top_k: 50
+  top_p: 1.0
+efficient: false
+hmm_sha256: c4861114e546a2332e9a5c52883303f234d0bce535c36859c2f451e9f1206e5b
+aci2:
+  heads:
+  - - 4
+    - 13
+  - - 4
+    - 1
+  - - 4
+    - 2
+  - - 4
+    - 14
+  strength: 0.95
+  tau: 0.01
+calibration: {}

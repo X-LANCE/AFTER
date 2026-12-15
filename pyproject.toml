@@ -1,0 +1,22 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "after-tts"
+version = "1.0.0"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "licenses/*.txt"]
+requires-python = ">=3.10"
+dependencies = ["torch>=2.3", "numpy", "scipy", "pyyaml>=6", "soundfile", "hanziconv==0.3.2", "zhon==2.1.1", "jiwer>=3", "typing-extensions"]
+[project.optional-dependencies]
+test = ["pytest"]
+[tool.hatch.build.targets.wheel]
+packages = ["after_tts"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"configs" = "after_tts/configs"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["docs", "configs", "after_tts", "licenses", "LICENSE", "NOTICE", "README.md", "pyproject.toml", "tests"]
+exclude = ["/third_party", "*.pyc", "__pycache__", ".pytest_cache"]
