@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Explore how AFTER uses a frozen speech model’s own attention to guide decoding and track spoken words. Listen to English and Chinese examples.">
+<meta property="og:title" content="AFTER: Intrinsic Alignment Feedback for Robust and Alignment-Aware Text-to-Speech">
+<meta property="og:description" content="Infer latent alignment states online — guide decoding at under 1% overhead and output millisecond word timing with a 0.9M calibrator.">
+<meta property="og:image" content="https://x-lance.github.io/AFTER/assets/social-preview.png?v=2">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://x-lance.github.io/AFTER/assets/social-preview.png?v=2">
+<title>AFTER: Intrinsic Alignment Feedback for Robust and Alignment-Aware Text-to-Speech</title>
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/typography.css">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="math.css">
+<link rel="stylesheet" href="assets/disclosure.css">
+<link rel="stylesheet" href="backend.css">
+<link rel="stylesheet" href="modeling.css">
+<link rel="stylesheet" href="method.css">
+<link rel="stylesheet" href="alignment.css?v=3">
+<link rel="stylesheet" href="listening.css?v=2">
+<script defer src="data/math.js"></script>
+<script defer src="data/modeling.js"></script><script defer src="modeling.js"></script>
+<script defer src="data/method.js"></script><script defer src="method.js"></script>
+<script defer src="backend.js"></script>
+<script defer src="data/alignment.js?v=3"></script><script defer src="alignment.js?v=3"></script>
+<script defer src="data/listening.js?v=2"></script><script defer src="data/listening-timings.js?v=2"></script><script defer src="listening.js?v=3"></script>
+<script defer src="assets/disclosure.js"></script>
+<link rel="stylesheet" href="figures.css?v=4">
+<script defer src="figures.js?v=5"></script>
+</head>
+<body>
+<a class="skip" href="#performance">Skip to overview</a>
+<header class="mast"><div class="wrap mast-inner">
+<a class="brand" href="#top"><img src="assets/mark.svg" alt="" width="30" height="30"><img class="wordmark" src="assets/after.svg" alt="AFTER"></a>
+<nav aria-label="Contents">
+<a href="#performance">Overview</a>
+<a href="#modeling"><small>Method</small> Attention Modeling</a>
+<a href="#method"><small>Method</small> ACI 2</a>
+<a href="#alignment"><small>Method</small> Alignment Calibration</a>
+</nav>
+</div></header>
+<main id="top" class="wrap">
+<section class="cover" aria-labelledby="title">
+<div class="cover-copy">
+<a class="lab" href="https://x-lance.sjtu.edu.cn/"><img src="assets/xlance-logo-v3-zh-red.svg" alt="X-LANCE Lab, Shanghai Jiao Tong University" width="240" height="70"></a>
+<h1 id="title"><img src="assets/after.svg" alt="AFTER"></h1>
+<p class="subtitle">Intrinsic Alignment Feedback for Robust and Alignment-Aware Text-to-Speech</p>
+</div>
+<figure class="cover-plate"><a href="#method" aria-label="Explore the recorded attention in the method replay"><img src="assets/attention-ridges.svg" alt="A ridge plot of recorded attention shifts across text positions as speech generation advances."></a></figure>
+<div class="byline">
+  <div class="authors">
+    <span class="person"><a href="https://whk-sjtu.github.io/" target="_blank" rel="noopener">Hankun Wang</a><sup>*</sup></span>
+    <span class="person">Borui Zhang<sup>*</sup></span>
+    <span class="person"><a href="https://scholar.google.com/citations?hl=zh-CN&amp;user=ci5K3f4AAAAJ" target="_blank" rel="noopener">Bohan Li</a></span>
+    <span class="person">Zhihan Li</span>
+    <span class="person"><a href="https://cantabile-kwok.github.io/" target="_blank" rel="noopener">Yiwei Guo</a></span>
+    <span class="person"><a href="https://x-lance.sjtu.edu.cn/~kaiyu/" target="_blank" rel="noopener">Kai Yu</a><sup>†</sup></span>
+  </div>
+  <p class="credit"><span><b>*</b> Primary contributors</span><span><b>†</b> Corresponding author</span></p>
+</div>
+<div class="project-links">
+  <a href="https://github.com/X-LANCE/AFTER">
+    <img src="assets/github.svg" alt="" width="18" height="18">
+    GitHub
+  </a>
+  <!-- arXiv mark from Simple Icons 16.1.0 (CC0) -->
+  <a class="arxiv" href="https://arxiv.org/abs/2612.21839">
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M3.8423 0a1.0037 1.0037 0 0 0-.922.6078c-.1536.3687-.0438.6275.2938 1.1113l6.9185 8.3597-1.0223 1.1058a1.0393 1.0393 0 0 0 .003 1.4229l1.2292 1.3135-5.4391 6.4444c-.2803.299-.4538.823-.2971 1.1986a1.0253 1.0253 0 0 0 .9585.635.9133.9133 0 0 0 .6891-.3405l5.783-6.126 7.4902 8.0051a.8527.8527 0 0 0 .6835.2597.9575.9575 0 0 0 .8777-.6138c.1577-.377-.017-.7502-.306-1.1407l-7.0518-8.3418 1.0632-1.13a.9626.9626 0 0 0 .0089-1.3165L4.6336.4639s-.3733-.4535-.768-.463zm0 .272h.0166c.2179.0052.4874.2715.5644.3639l.005.006.0052.0055 10.169 10.9905a.6915.6915 0 0 1-.0072.945l-1.0666 1.133-1.4982-1.7724-8.5994-10.39c-.3286-.472-.352-.6183-.2592-.841a.7307.7307 0 0 1 .6704-.4401Zm14.341 1.5701a.877.877 0 0 0-.6554.2418l-5.6962 6.1584 1.6944 1.8319 5.3089-6.5138c.3251-.4335.479-.6603.3247-1.0292a1.1205 1.1205 0 0 0-.9763-.689zm-7.6557 12.2823 1.3186 1.4135-5.7864 6.1295a.6494.6494 0 0 1-.4959.26.7516.7516 0 0 1-.706-.4669c-.1119-.2682.0359-.6864.2442-.9083l.0051-.0055.0047-.0055z"/></svg>
+    arXiv
+  </a>
+</div>
+</section>
+<div class="intro">
+<p class="section-lead">Autoregressive text-to-speech (TTS) models can stream high-quality speech, yet two challenges remain in full-duplex dialogue. Even large TTS models can omit words, repeat phrases, or terminate synthesis prematurely on long or difficult inputs. When a user interrupts, the dialogue system must also determine how much of the response it has already spoken.</p>
+<p class="section-lead"><strong>AFTER</strong> addresses both challenges while keeping the pretrained TTS model frozen. From the attention patterns of selected heads, we infer latent alignment states that indicate positions in the input text at each speech step. Attention-Constrained Inference 2 (ACI 2) uses these states to guide decoding with head-specific soft masks. A lightweight calibrator combines the same states with the corresponding head outputs to estimate word or character boundaries.</p>
+</div>
+<section class="fig" id="performance">
+<div class="head"><h2>How AFTER works</h2></div>
+<div class="map"><img src="assets/overview.svg?v=2" alt="AFTER infers intrinsic alignment states online per selected attention head in a frozen TTS model. ACI 2 uses them for soft attention guidance (&lt;1% overhead), and a 0.9M Alignment Calibration module estimates online and offline timing."><a class="hot0" href="#modeling" aria-label="Frozen model"></a>
+<a class="hot1" href="#modeling" aria-label="Attention modeling"></a>
+<a class="hot2" href="#method" aria-label="ACI 2"></a>
+<a class="hot3" href="#alignment" aria-label="Alignment calibration"></a></div><div class="mobilemap"><a class="hot0" href="#modeling" aria-label="Frozen model">Frozen model<small>Autoregressive TTS</small></a>
+<a class="hot1" href="#modeling" aria-label="Attention modeling">Attention modeling<small>Intrinsic states<br>Online per head</small></a><svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="#485aa6" stroke-width="1.3" d="M225 0v18 M225 6H75v12 M71 14l4 4 4-4M221 14l4 4 4-4"/></svg><a class="hot2" href="#method" aria-label="ACI 2">ACI 2<small>Robust synthesis<br>Up to -45.2% CER</small></a>
+<a class="hot3" href="#alignment" aria-label="Alignment calibration">Alignment calibration<small>0.9M calibrator<br>Online &amp; offline timing</small></a></div>
+</section>
+<section class="chapter" id="modeling" aria-labelledby="modeling-title"><p class="kicker">Method</p><h2 id="modeling-title">Attention Modeling</h2><div id="modeling-app"></div></section>
+<section class="chapter" id="method" aria-labelledby="method-title"><p class="kicker">Method</p><h2 id="method-title">Attention-Constrained Inference 2</h2>
+<p class="section-lead">During synthesis, ACI 2 infers each selected head’s intrinsic text position online from its attention distribution.
+At each speech step, the reference distribution at the inferred position provides a soft mask for the same attention row, encouraging monotonic progress through the text.</p>
+<div id="method-app"></div>
+<div class="fig" id="show-synthesis">
+<section class="group">
+<div class="head"><div><p class="overline">ACI 2</p><h3>Chinese CER (%) ↓</h3></div>
+<div class="tabs" role="group" aria-label="Language">
+<button type="button" data-value="1" aria-pressed="true">Chinese</button>
+<button type="button" data-value="0" aria-pressed="false">English</button>
+</div></div>
+<div class="grid"></div>
+</section>
+</div>
+<section class="subsection" id="listening" aria-labelledby="listening-title"><h3 id="listening-title">Listening examples</h3>
+<p class="section-lead">Utterances come from the zh-hard shard of Seed-TTS-Eval<sup class="cite"><a aria-label="Reference 3" href="#ref-seed">[3]</a></sup> and our Extended en-hard shard, which pairs English prompts from the same benchmark with tongue twisters and repeated phrases. All four decoding strategies share the same prompt, target, and seed for each example.</p><div id="listening-app"></div></section>
+<section class="subsection" id="backend" aria-labelledby="backend-title"><h3 id="backend-title">Efficient Backend</h3><div id="backend-app"></div></section>
+</section>
+<section class="chapter" id="alignment" aria-labelledby="alignment-title"><p class="kicker">Method</p><h2 id="alignment-title">Alignment Calibration</h2><p class="section-lead">Each model estimates word or character boundaries from its own attention. We evaluate the same 1,672 English and Mandarin texts in two settings, using recordings and speech generated with held-out prompt speakers. The chart includes 11 configurations. The examples below use the four full-text models from the paper.</p><div class="fig" id="show-cal">
+<section class="group">
+<div class="head"><div><p class="overline">Alignment calibration</p><h3>Boundary MAE (ms) ↓</h3></div>
+<div class="filters">
+<select aria-label="Speech source">
+<option value="both">Recorded + generated</option>
+<option value="real">Recorded</option>
+<option value="free">Generated</option>
+</select>
+<select aria-label="Model">
+<option value="mean">Paper mean · 4 full-text models</option>
+<option value="qwen">Qwen3-TTS 1.7B · full text</option>
+<option value="qwenStreaming">Qwen3-TTS 1.7B · streaming</option>
+<option value="qwen06">Qwen3-TTS 0.6B · full text</option>
+<option value="qwen06Streaming">Qwen3-TTS 0.6B · streaming</option>
+<option value="cosy">CosyVoice3 Base · full text</option>
+<option value="cosyStreaming">CosyVoice3 Base · streaming</option>
+<option value="cosyRL">CosyVoice3 RL · full text</option>
+<option value="cosyRLStreaming">CosyVoice3 RL · streaming</option>
+<option value="vox">VoxCPM2</option>
+<option value="dots">dots.tts Base</option>
+<option value="soar">dots.tts SOAR</option>
+</select></div></div>
+<div class="plot cal"></div>
+</section>
+</div>
+<div id="alignment-app"></div></section>
+<section class="references" aria-labelledby="references-title">
+<h3 id="references-title">References</h3>
+<ol>
+<li id="ref-aci"><span>ACI</span> Hankun Wang et al. <a href="https://doi.org/10.1109/SLT61566.2024.10832301">Attention-Constrained Inference for Robust Decoder-Only Text-to-Speech.</a> IEEE SLT, 2024.</li>
+<li id="ref-laci"><span>LACI</span> Rongxiang Wang et al. <a href="https://arxiv.org/abs/2609.16989">Taming Long-form Text-to-Speech.</a> 2026.</li>
+<li id="ref-seed"><span>Seed-TTS-Eval</span> Philip Anastassiou et al. <a href="https://arxiv.org/abs/2406.02430">Seed-TTS: A Family of High-Quality Versatile Speech Generation Models.</a> 2024. <a href="https://github.com/BytedanceSpeech/seed-tts-eval">Evaluation data and protocol.</a></li>
+<li id="ref-flash"><span>FlashAttention</span> Tri Dao et al. <a href="https://arxiv.org/abs/2205.14135">FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness.</a> NeurIPS, 2022.</li>
+<li id="ref-mfa"><span>MFA</span> Michael McAuliffe et al. <a href="https://www.isca-archive.org/interspeech_2017/mcauliffe17_interspeech.html">Montreal Forced Aligner: Trainable Text-Speech Alignment Using Kaldi.</a> Interspeech, 2017.</li>
+<li id="ref-qwen-aligner"><span>Qwen3-ForcedAligner</span> Xian Shi et al. <a href="https://arxiv.org/abs/2601.21337">Qwen3-ASR Technical Report.</a> 2026. <a href="https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B">Forced aligner model.</a></li>
+<li id="ref-mms"><span>MMS CTC</span> Vineel Pratap et al. <a href="https://www.jmlr.org/papers/v25/23-1318.html">Scaling Speech Technology to 1,000+ Languages.</a> JMLR, 2024.</li>
+</ol></section>
+</main>
+<footer><div class="wrap"><span>AFTER · X-LANCE Lab</span><a href="#top">Back to top</a></div></footer>
+</body></html>

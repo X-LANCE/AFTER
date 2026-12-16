@@ -1,0 +1,68 @@
+#performance{margin-bottom:20px}
+.fig{font:14px/1.45 var(--sans);--blue:var(--accent);--sub:#535f7b;--tint:#f2f5fc;font-variant-numeric:tabular-nums}
+.fig button{border:0}
+.fig{container-type:inline-size}.fig *{box-sizing:border-box}.fig [hidden]{display:none!important}
+.fig :focus-visible{outline:2px solid #7385c3;outline-offset:2px}
+.fig h2,.fig h3,.fig p,.fig figure{margin:0}
+.fig h2{font:675 22px/1.25 var(--sans);letter-spacing:-.55px}.fig h3{font:650 17px/1.3 var(--sans);letter-spacing:-.35px}
+.fig .head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 11px}
+.fig .overline{font:600 12px var(--sans);color:var(--blue);margin:0 0 4px}
+.fig .tabs{display:flex;gap:2px;flex-wrap:wrap;border:1px solid var(--line);padding:3px;border-radius:6px;width:fit-content}
+.fig .tabs button{background:white;color:var(--sub);padding:5px 10px;border-radius:4px;font:550 13px/1.2 var(--sans);white-space:nowrap}
+.fig .tabs button[aria-pressed=true]{background:var(--blue);color:white}
+.fig .map{position:relative}.fig .map img{display:block;width:100%}
+.fig .map a{position:absolute;border-radius:7px;transition:.16s;background:transparent;box-shadow:inset 0 0 0 1px transparent;color:transparent}
+.fig .map a:hover,.fig .map a:focus-visible{background:#485aa60b;box-shadow:inset 0 0 0 1.6px #6374b1}
+.fig .map .hot0{left:.65%;top:24%;width:19%;height:58%}.fig .map .hot1{left:22.8%;top:24%;width:25%;height:58%}.fig .map .hot2,.fig .map .hot3{left:54%;top:9%;width:45.6%;height:39%}.fig .map .hot3{top:54%}
+.fig .group{max-width:620px;border-top:1px solid var(--line);margin-block:15px 20px;padding-top:16px}
+.fig .filters{display:flex;flex-wrap:wrap;gap:8px}
+.fig select{background:#fff;border:1px solid #c7d0e2;border-radius:5px;padding:6px 8px;color:var(--blue);font-size:13px;font-weight:550;max-width:100%}
+.fig .plot{display:grid;grid-template-columns:162px repeat(2,minmax(0,1fr));gap:0 15px;align-items:center;font-size:13.5px}
+
+.fig .plot .hdr{font-size:12px;font-weight:580;color:var(--sub);border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:4px}
+.fig .bar,.fig .rowname{min-height:28px;display:flex;align-items:center;gap:6px}
+.fig .bar{font-size:12.5px}.fig .bar i{background:#bfcae2;height:10px;border-radius:2px;flex:none;transition:width .25s}
+.fig .rowname{justify-content:space-between;font-weight:500}.fig .rowname small{font-size:11.5px;font-weight:440;color:var(--sub)}
+.fig .ours{font-weight:660;color:var(--blue)}.fig .bar.ours i{background:var(--blue)}
+.fig .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+.fig .family h3{font-size:14px;margin:3px 0 7px}
+.fig .family{position:relative;min-width:0}.fig .family:nth-child(odd):after{content:"";position:absolute;right:-12px;top:0;bottom:0;width:1px;background:var(--line)}
+.fig .family .bar{font-size:12px;gap:4px;min-height:25px}
+.fig .family .bar span{width:45px;font-size:11.5px;flex:none}
+.fig .family .bar i{width:calc(var(--frac) * (100% - 87px));height:9px}
+.fig .mobilemap{display:none}
+@container(min-width:591px){
+.fig .family h3{font-size:16px}
+.fig .family .bar,.fig .family .bar span{font-size:13.5px}
+.fig .family .bar span{width:56px}
+.fig .family .bar i{width:calc(var(--frac) * (100% - 105px));height:10px}
+
+}
+@container(max-width:590px){
+.fig .grid{gap:14px 12px}.fig .family:nth-child(odd):after{right:-6px}
+.fig .head{align-items:flex-start}.fig h2{font-size:20px}.fig .tabs button{font-size:12px;padding:5px 7px}
+.fig .map{display:none}.fig .mobilemap{display:grid;grid-template-columns:1fr 1fr;gap:8px 11px;position:relative}
+.fig .mobilemap a{text-decoration:none;color:inherit;text-align:center;padding:10px 4px;line-height:1.3;background:var(--tint);border-radius:6px;display:flex;flex-direction:column;align-items:center;font-size:13px;font-weight:640}
+.fig .mobilemap a small{font-size:11px;font-weight:440;color:var(--sub);margin-top:4px}
+.fig .mobilemap a:nth-of-type(n+3){color:var(--blue);background:#fff;box-shadow:inset 0 0 0 1px #b0bde1}
+.fig .mobilemap svg{grid-column:1/-1;display:block;width:100%;height:19px;margin:-4px 0}
+.fig .mobilemap:before{position:absolute;content:"→";left:50%;top:17px;font-size:15px;color:var(--blue);transform:translateX(-50%)}
+.fig .plot,.fig .plot.cal{grid-template-columns:84px repeat(2,minmax(0,1fr));gap:0 6px;font-size:12px}
+
+.fig .plot .hdr{font-size:11px}.fig .rowname{display:block;padding:4px 0}.fig .rowname small{display:block;line-height:1.1;font-size:10px}
+.fig .plot .bar{font-size:11px;gap:3px}.fig .plot .bar i{height:8px}
+}
+
+.fig .plot.cal .hdr:first-child{display:flex;justify-content:space-between;gap:2px}
+.fig .plot.cal .hdr:first-child span{font-weight:500}
+@container(max-width:590px){.fig .plot.cal .hdr:first-child span{display:none}.fig .mobilemap a{justify-content:center}}
+
+.fig .cal .bar{align-self:stretch;background:linear-gradient(to right,var(--line) 1px,transparent 1px) left top/50% 100%}
+.fig .cal .bar i{width:calc(var(--frac) * 100%)}
+.fig .ticks{position:relative;height:21px;border-top:1px solid var(--line);font-size:11px;color:var(--sub)}
+.fig .ticks span{position:absolute;top:3px;transform:translateX(-50%)}
+.fig .ticks span:first-child{left:0;transform:none}
+.fig .ticks span:nth-child(2){left:50%}
+.fig .ticks span:last-child{left:100%}
+.fig .ticks span.end{transform:translateX(-100%)}
+@container(max-width:420px){.fig .ticks{font-size:10px}}

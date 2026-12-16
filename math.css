@@ -1,0 +1,26 @@
+.method-glyphs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.method-tex { display: inline-block; height: auto; max-width: 100%; fill: currentColor; color: inherit; }
+.method-math-access {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+.method-math h4 {
+  color: var(--ink, #242a40); font-family: var(--sans); font-weight: 600; line-height: 1.3;
+  margin: 0 0 8px; letter-spacing: -.012em; font-size: 1.125rem;
+}
+.method-math p { color: var(--muted, #515769); line-height: 1.55; font-size: .925rem; margin: 6px 0; }
+.method-details summary {
+  display: list-item; padding: 14px 0; cursor: pointer; font-weight: 600; font-size: .91rem; color: var(--accent, #485aa6);
+}
+.method-details summary::marker { color: var(--accent, #485aa6); }
+.method-math { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 77ch; padding: 5px 0 20px; }
+.method-math p .method-tex { font-size: 1.1em; }
+.method-equation {
+  display: flex; align-items: center; padding: 5px 0 5px 12px; margin: 12px 0;
+  border-left: 2px solid #b0b9da; color: var(--ink, #242a40);
+  font-size: clamp(1.05rem, 1.85vw, 1.22rem);
+}
+.method-equation .method-tex { display: block; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+@media (max-width: 420px) {
+  .method-equation { padding-inline-start: 7px; }
+}

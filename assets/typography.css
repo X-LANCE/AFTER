@@ -1,0 +1,25 @@
+@font-face {
+  font-family: "DM Sans";
+  src: url(fonts/DMSans.ttf) format("truetype");
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: "STIX Two Text";
+  src: url(fonts/STIXTwoText.woff2) format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+:root {
+  --sans: "DM Sans", system-ui, sans-serif;
+  --serif: "STIX Two Text", Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+
+.section-lead {
+  max-inline-size: 45rem;
+  color: #3d4354;
+  font: 400 1.0625rem/1.6 var(--sans);
+}

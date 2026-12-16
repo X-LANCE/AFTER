@@ -1,0 +1,18 @@
+/* The track follows the content's natural height, including after a resize. */
+.after-disclosure:not([open]) > .disclosure-frame { interactivity: inert; }
+.disclosure-frame { min-height: 0; display: flow-root; }
+
+@supports selector(details::details-content) and (transition-behavior: allow-discrete) {
+  @media (prefers-reduced-motion: no-preference) {
+    .after-disclosure::details-content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 0fr;
+      overflow: clip;
+      transition: grid-template-rows 190ms ease-out, content-visibility 190ms allow-discrete;
+    }
+    .after-disclosure[open]::details-content {
+      grid-template-rows: 1fr;
+    }
+  }
+}

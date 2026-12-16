@@ -1,0 +1,104 @@
+#method-app {
+  --method-ink: #202435;
+  --method-muted: #515769;
+  --method-accent: #485aa6;
+  --method-line: #d5d9e4;
+  --method-paper: #fff;
+  --method-label: #262c40;
+  color: var(--method-ink);
+  min-width: 0;
+}
+#method-app *, #method-app *::before, #method-app *::after { box-sizing: border-box; }
+#method-app .method-figure {
+  margin: 0; padding: clamp(18px, 3cqi, 36px); border-radius: 6px;
+  border: 1px solid var(--method-line); background: var(--method-paper); color: var(--method-label); overflow: hidden;
+}
+#method-app button {
+  font-family: inherit; font-weight: 600; font-size: .8125rem; line-height: 1.2;
+  cursor: pointer; border: 1px solid #bdc4d6; color: var(--method-label);
+  background: transparent; border-radius: 3px; padding: 8px 12px; min-height: 36px;
+}
+#method-app button:hover { border-color: #7a86ab; }
+#method-app :is(button, input, a, summary):focus-visible { outline: 3px solid #90612c; outline-offset: 3px; }
+#method-app .method-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  margin-bottom: clamp(22px, 3vw, 35px);
+}
+#method-app .method-micro, #method-app .method-readout, #method-app .method-step, #method-app .method-stage-foot {
+  font-family: var(--sans); color: #555d72; font-weight: 400; font-size: .71rem; letter-spacing: .015em;
+}
+#method-app .method-micro { text-transform: uppercase; letter-spacing: .085em; font-size: .66rem; }
+#method-app .method-bar h3 {
+  margin: 6px 0 0; color: var(--method-label); font-family: var(--sans);
+  font-size: clamp(1.25rem, 2vw, 1.5rem); font-weight: 600; line-height: 1.24; letter-spacing: -.018em;
+}
+#method-app .method-heads { display: inline-flex; gap: 2px; background: #f1f2f9; padding: 3px; border-radius: 4px; }
+#method-app .method-heads button {
+  font-family: var(--sans); color: #525c74; font-weight: 400; font-size: .78rem;
+  border-color: transparent; padding: 8px 13px; min-height: 34px; letter-spacing: .02em;
+}
+#method-app .method-heads button[aria-pressed="true"] { color: #fff; background: #485aa6; }
+#method-app .method-stage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 2.35cqi, 34px); }
+#method-app .method-stage { min-width: 0; }
+#method-app .method-stage-head {
+  display: flex; gap: 5px; align-items: baseline; justify-content: space-between; margin: 0 0 8px;
+  color: var(--signal); font-size: clamp(.78rem, 1.6vw, 1.04rem); line-height: 1.12;
+}
+#method-app .method-stage-head b { font-weight: 550; }
+#method-app .method-stage-head i { font-family: var(--serif); font-size: 1.05rem; }
+#method-app .method-history {
+  position: relative; isolation: isolate; height: clamp(140px, 20cqi, 210px); overflow: hidden;
+  border: 1px solid #cbd1df; background-color: #fff;
+  background-image: linear-gradient(90deg, #e6e8f1 1px, transparent 1px), linear-gradient(#e6e8f1 1px, transparent 1px);
+  background-size: calc(100% / 12) calc(100% / 11);
+}
+#method-app .method-history canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+#method-app .method-cursor {
+  position: absolute; left: 0; right: 0; border-top: 1px dashed #42486699; pointer-events: none;
+}
+#method-app .method-slice-label { font: .64rem/1.3 var(--sans); color: #525c74; margin-top: 8px; }
+#method-app .method-slice {
+  margin-top: 6px; height: clamp(35px, 4.5vw, 54px); border-bottom: 1px solid #b7c0d4;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 12 - 1px), #ecedf4 calc(100% / 12));
+}
+#method-app .method-slice svg { width: 100%; height: 100%; display: block; }
+#method-app .method-fill { fill: var(--signal); opacity: .19; }
+#method-app .method-line { fill: none; stroke: var(--signal); stroke-width: 1.65; vector-effect: non-scaling-stroke; }
+#method-app .method-stage-foot, #method-app .method-readout { display: flex; align-items: baseline; justify-content: space-between; }
+#method-app .method-stage-foot { font-size: .635rem; margin-top: 4px; color: #606980; }
+#method-app .method-readout { margin-top: 17px; }
+#method-app .method-controls {
+  border-top: 1px solid #d9dce8; margin-top: 10px; padding-top: 16px; display: flex; align-items: center; gap: 10px;
+}
+#method-app .method-play { min-width: 74px; background: #485aa6; color: #fff; border-color: #485aa6; }
+#method-app .method-restart { width: 38px; padding: 4px; font-size: 1.15rem; }
+#method-app .method-slider { flex: 1 1 72px; min-width: 48px; width: auto; height: 24px; margin: 0; cursor: pointer; accent-color: #485aa6; }
+#method-app .method-step { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#method-app .method-step strong { color: var(--method-label); font-weight: 500; }
+#method-app .method-anchor { white-space: nowrap; }
+#method-app .method-caption { color: var(--method-muted); line-height: 1.55; }
+#method-app .method-caption { font-size: .85rem; margin: 11px 0 0; max-width: 86ch; }
+#method-app .method-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 680px) {
+  #method-app .method-controls { display: grid; grid-template-columns: auto auto 1fr auto; gap: 6px; }
+  #method-app .method-slider { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+  #method-app .method-step { justify-self: center; }
+  #method-app .method-stage-grid { gap: 7px; }
+  #method-app .method-stage-head { align-items: flex-end; min-height: 2.5em; }
+  #method-app .method-stage-head i { display: none; }
+  #method-app .method-stage-foot { font-size: .58rem; }
+  #method-app .method-history { height: 135px; }
+  #method-app .method-stage-foot span:nth-child(2) { font: inherit; }
+  #method-app .method-figure { padding: 15px; }
+}
+@media (max-width: 400px) {
+  #method-app .method-readout, #method-app .method-step { font-size: .64rem; }
+  #method-app .method-controls { grid-template-columns: auto auto 1fr; }
+  #method-app .method-step { justify-self: end; }
+  #method-app .method-slider { grid-column: 1 / -1; grid-row: 3; }
+  #method-app .method-step { grid-column: 1 / -1; grid-row: 2; justify-self: start; margin-top: 5px; }
+  #method-app .method-anchor { justify-self: end; grid-column: 3; grid-row: 1; }
+  #method-app .method-stage-foot { font-size: .60rem; }
+  #method-app .method-stage-foot span:nth-child(2) { display: none; }
+}
