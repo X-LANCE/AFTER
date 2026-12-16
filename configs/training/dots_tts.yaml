@@ -1,0 +1,18 @@
+affine_regularization: 0.0
+asymmetric_sigma0: false
+attention_floor: 1.0e-06
+gradient_clip: 10.0
+initial_weights:
+- 0.8
+- 0.1
+- 0.1
+learning_rate: 0.03
+m_epochs: 3
+max_state_advance: 2
+min_duration: null
+outer_iterations: 20
+sigma0_regularization: 0.0
+sigma_floor: 0.25
+stationary_regularization: 0.0
+stationary_sigma_regularization: 0.0
+tolerance: 1.0e-05

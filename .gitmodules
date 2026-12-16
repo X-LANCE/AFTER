@@ -1,0 +1,15 @@
+[submodule "third_party/Qwen3-TTS"]
+	path = third_party/Qwen3-TTS
+	url = https://github.com/QwenLM/Qwen3-TTS.git
+[submodule "third_party/VoxCPM"]
+	path = third_party/VoxCPM
+	url = https://github.com/OpenBMB/VoxCPM.git
+[submodule "third_party/CosyVoice"]
+	path = third_party/CosyVoice
+	url = https://github.com/FunAudioLLM/CosyVoice.git
+[submodule "third_party/dots.tts"]
+	path = third_party/dots.tts
+	url = https://github.com/studio-dots-ai/dots.tts.git
+[submodule "third_party/NISQA"]
+	path = third_party/NISQA
+	url = https://github.com/gabrielmittag/NISQA.git

@@ -1,0 +1,57 @@
+name: voxcpm2
+family: voxcpm2
+input_mode: fulltext
+model_id: openbmb/VoxCPM2
+revision: 7936080b41163874f38610f46f438e2c0757f9fd
+generation:
+  max_len: 4096
+  precision: bfloat16
+efficient: true
+hmm_sha256: aced9a0e3b4d81f6e7078faffe10c8a7107326b93101c022351084eddaf2c0e9
+aci2:
+  heads:
+  - - 16
+    - 13
+  - - 19
+    - 4
+  - - 19
+    - 6
+  - - 23
+    - 3
+  - - 19
+    - 11
+  - - 22
+    - 7
+  - - 22
+    - 12
+  - - 24
+    - 9
+  - - 23
+    - 8
+  - - 23
+    - 5
+  - - 19
+    - 9
+  strength: 0.99
+  tau: 0.01
+calibration:
+  online-0:
+    sha256: aba2e41af5478e5dad72fffed2870b795a7ac42d872df8e0d022177d2680bbb0
+  online-1:
+    sha256: 47bfecedaf7cfae454bef1607e35b1be134f8db4c922ced8e0fba936ea14d90a
+  online-2:
+    sha256: 4fad891c644d7b95eff0b2dd19feec4eb764c8a444d8be5d8b66200c72f840da
+  offline:
+    sha256: a65d91b957f49443a7c7a54dec921852132af56eedaeafe8e98b22ae0519565f
+  absolute:
+    sha256: fa5593c17cbf688423bb60ecb98dba66ea8dbea55cf70ffc7eac48314c7106fd
+calibration_heads:
+- - 16
+  - 13
+- - 19
+  - 4
+- - 19
+  - 6
+- - 23
+  - 3
+frame_seconds: 0.16

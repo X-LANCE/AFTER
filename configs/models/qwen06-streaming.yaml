@@ -1,0 +1,57 @@
+name: qwen06-streaming
+family: qwen3_tts
+input_mode: streaming
+model_id: Qwen/Qwen3-TTS-12Hz-0.6B-Base
+revision: 5d83992436eae1d760afd27aff78a71d676296fc
+generation:
+  do_sample: true
+  max_new_tokens: 750
+  precision: bfloat16
+  repetition_penalty: 1.05
+  subtalker_dosample: true
+  subtalker_temperature: 0.9
+  subtalker_top_k: 50
+  subtalker_top_p: 1.0
+  temperature: 0.9
+  top_k: 50
+  top_p: 1.0
+efficient: false
+hmm_sha256: 1fdceec5c4641723fde7c86ae3e4400b9e7945fcbba06734f3fac63356a14079
+aci2:
+  heads:
+  - - 6
+    - 13
+  - - 6
+    - 14
+  - - 7
+    - 1
+  - - 7
+    - 2
+  - - 7
+    - 6
+  strength: 0.95
+  tau: 0.01
+calibration:
+  online-0:
+    sha256: e5619d1dfb11d64e0a91c5a1354e1a9eeccce696c797cf91ee1868c093e6f2b6
+  online-1:
+    sha256: 36a9e73d573a0b474638219603b5b5b4dcbd5604a759f13ba59e09b11420a3bf
+  online-2:
+    sha256: ef4d1dc8f74affd823be4b9c61d725ad2f88e48a9c94acb5a247d976d7e9d0c5
+  offline:
+    sha256: 8c19c292a4a436a452f5249c3f3bd8e581ee040457090e00fbc8af00942aa7b0
+  absolute:
+    sha256: 2364755c8857b29ad0294661572cb7eb5c4da02f66939866b53b727deda2f5f5
+calibration_heads:
+- - 6
+  - 13
+- - 6
+  - 14
+- - 7
+  - 1
+- - 7
+  - 2
+frame_seconds: 0.08
+calibration_transition:
+- 0.5
+- 0.5

@@ -1,0 +1,41 @@
+best:
+- whisper
+- parakeet
+engines:
+  parakeet:
+    engine: parakeet_nemo
+    semantics:
+      decoding:
+        external_lm: false
+        language: en
+        max_symbols: 10
+        strategy: greedy
+      model:
+        id: nvidia/parakeet-tdt-1.1b
+      normalization: seedtts-official-v1
+  wavlm:
+    engine: wavlm
+    semantics:
+      decoding: null
+      model:
+        id: wavlm-large-sv
+      normalization:
+        mono: true
+        resample_hz: 16000
+        trim_silence: false
+  whisper:
+    engine: whisper_transformers
+    semantics:
+      decoding:
+        dtype: float16
+        generation: {}
+        language: en
+      model:
+        id: openai/whisper-large-v3
+      normalization: seedtts-official-v1
+samples: 400
+seeds:
+- 42
+- 1926
+- 2026
+length_overrides: {}

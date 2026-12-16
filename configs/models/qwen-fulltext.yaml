@@ -1,0 +1,52 @@
+name: qwen-fulltext
+family: qwen3_tts
+input_mode: fulltext
+model_id: Qwen/Qwen3-TTS-12Hz-1.7B-Base
+revision: fd4b254389122332181a7c3db7f27e918eec64e3
+generation:
+  do_sample: true
+  max_new_tokens: 750
+  precision: bfloat16
+  repetition_penalty: 1.05
+  subtalker_dosample: true
+  subtalker_temperature: 0.9
+  subtalker_top_k: 50
+  subtalker_top_p: 1.0
+  temperature: 0.9
+  top_k: 50
+  top_p: 1.0
+efficient: true
+hmm_sha256: 4dedcde47cee4a90ef9271b87e006aec119022b77bee837e43f4eece85e0c559
+aci2:
+  heads:
+  - - 4
+    - 1
+  - - 4
+    - 2
+  - - 4
+    - 14
+  - - 4
+    - 13
+  strength: 0.99
+  tau: 0.01
+calibration:
+  online-0:
+    sha256: 5eb7892841a6efa6c9048ca6a4400b2e11e172dc7a969d42d289bc5936b5984d
+  online-1:
+    sha256: 60b32c234c44f4af0bd24ccdd141f9a2de3f4737a4023bea20122a457b320004
+  online-2:
+    sha256: 2024be017f1429ac5daf753244d7a7a1664cf873dca45c7b442c0dced6a60342
+  offline:
+    sha256: 18f575a5e8ddb1a8cbc3d0ca97486e0cf96be2875bc34630af5cc26b6e797592
+  absolute:
+    sha256: 4663b73d6ab5027358750e3b37193ba385f0670864992a5ca93ae4ad95d0cdba
+calibration_heads:
+- - 4
+  - 1
+- - 4
+  - 2
+- - 4
+  - 14
+- - 4
+  - 13
+frame_seconds: 0.08

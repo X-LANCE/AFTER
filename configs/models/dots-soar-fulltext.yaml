@@ -1,0 +1,72 @@
+name: dots-soar-fulltext
+family: dots_tts
+input_mode: fulltext
+model_id: dots-studio/dots.tts-soar
+revision: 2f9b3e18d70d670d4c701da2dc55ded5755815ce
+generation:
+  guidance_scale: 1.2
+  max_generate_length: 500
+  normalize_text: false
+  num_steps: 10
+  ode_method: euler
+  precision: bfloat16
+  speaker_scale: 1.5
+efficient: true
+hmm_sha256: 722899c8061e7c57f0cc082797a2834826486367a4808df93c03a2d70b9ec4bd
+aci2:
+  heads:
+  - - 18
+    - 12
+  - - 18
+    - 8
+  - - 28
+    - 1
+  - - 28
+    - 3
+  - - 28
+    - 5
+  - - 27
+    - 5
+  - - 27
+    - 6
+  - - 24
+    - 9
+  - - 18
+    - 10
+  - - 27
+    - 1
+  - - 26
+    - 8
+  - - 26
+    - 10
+  - - 18
+    - 7
+  - - 26
+    - 7
+  - - 20
+    - 5
+  - - 28
+    - 9
+  strength: 0.99
+  tau: 0.01
+calibration:
+  online-0:
+    sha256: 59ae43289b2705f3e3fa2ac52ea563e044980f808bcbba9abab7759e0e7823b9
+  online-1:
+    sha256: 1c15660e112fd9b64f45a8b8eddc9b05d0fc3ea22aba4b57086428c82c945c32
+  online-2:
+    sha256: f5f2651a87b627c088d0c20328623c3defc936cbe09e3bac6ea1f084bc75e36f
+  offline:
+    sha256: d1cd6fee29cefeac4f66583530528a47667b2dd1aacb3bee5235646ce48899b0
+  absolute:
+    sha256: 063e20aeedabd112f8ee63c161d42e24f1515abbc9d6f22b8ece121611adcbb6
+calibration_heads:
+- - 18
+  - 12
+- - 18
+  - 8
+- - 28
+  - 1
+- - 28
+  - 3
+frame_seconds: 0.16

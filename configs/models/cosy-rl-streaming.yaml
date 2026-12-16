@@ -1,0 +1,58 @@
+name: cosy-rl-streaming
+family: cosyvoice3
+input_mode: streaming
+model_id: Fun-CosyVoice3-0.5B-2512_RL
+revision: 29e01c4e8d000f4bcd70751be16fa94bf3d85a18
+generation:
+  precision: bfloat16
+efficient: false
+hmm_sha256: eca4be928898f7d62cbc1d3e3bbb27730f877b2c485f462fcdece1c4ccd61ed3
+aci2:
+  heads:
+  - - 9
+    - 12
+  - - 17
+    - 7
+  - - 17
+    - 2
+  - - 12
+    - 5
+  - - 17
+    - 4
+  - - 17
+    - 1
+  - - 17
+    - 6
+  - - 17
+    - 5
+  - - 12
+    - 6
+  strength: 0.99
+  tau: 0.01
+calibration:
+  online-0:
+    sha256: 57780f8d92ed90e2320616e0b1015e507ab5c9b274f0df644410c0cd7d35205d
+  online-1:
+    sha256: 02cbd45ea23a15397c9c4757ebccdf1cb14f5881cf7e10f004b26312fe1eeb22
+  online-2:
+    sha256: d94cfdd4752ddfe19ec23b0586a3ec7c307008d35fa1d7a91b4e50b8e2daf4e9
+  offline:
+    sha256: 7c1ccfb09aa9d5e89afb1e06c93305038e98d547486616ceff0281ad7222b768
+  absolute:
+    sha256: 44a006293791dbe85229e5cac6e1ac50e9dcf2a19dd736256121c779ebb0d05d
+repo: FunAudioLLM/Fun-CosyVoice3-0.5B-2512
+model_weight: llm.rl.pt
+speech_token_size: 6561
+stream_speech_chunk: 15
+stream_text_chunk: 5
+calibration_heads:
+- - 9
+  - 12
+- - 17
+  - 7
+- - 17
+  - 2
+- - 12
+  - 5
+frame_seconds: 0.04
+extraction_precision: float32
