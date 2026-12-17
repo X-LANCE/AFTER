@@ -111,15 +111,21 @@ weight to the four full-text models in the paper and the two speech sources.
 Copy this prompt into your coding agent.
 
 ```text
-Open my local AFTER checkout and locate its matching weights.zip.
-Read docs/guide.md and NOTICE. Check my hardware, tools and local weights.
-Recommend one compatible model and setup. Ask me which model to use, where
-to run it, whether to synthesize speech or calibrate alignment, and which
-inputs to use.
-Default to full text. Confirm paid resources or large downloads first.
-Use an isolated environment, the pinned SDK and the matching method bundle.
-Keep my audio local unless I agree. Run the model check and one real example.
-Show the output, the command to repeat it and any missing assets.
+Clone https://github.com/X-LANCE/AFTER, check out the latest stable
+release, and follow docs/guide.md and NOTICE to set up AFTER from scratch.
+
+Check my hardware, recommend a compatible model, and ask me which model
+to use and where to run it. Default to full-text input.
+
+Ask if I want the paper’s alignment test data for the four main models
+(about 3.4 GB including audio). Confirm large downloads or paid resources
+before proceeding.
+
+Create an isolated environment, install dependencies, and verify the
+matching weights. Keep my audio local unless I agree otherwise.
+
+Run both ACI 2 speech synthesis and Alignment Calibration with my inputs.
+Resolve any issues and show me the results and commands to reproduce them.
 ```
 
 ### Load a model
