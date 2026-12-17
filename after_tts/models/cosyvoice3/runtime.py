@@ -57,16 +57,21 @@ class CosyVoiceRuntime(Runtime):
             if config["text_layout"] == "fulltext"
             else [segments]
         )
+        if executor.capture is not None and len(groups) != 1:
+            raise ValueError("Capture one CosyVoice3 segment at a time")
         for group in groups:
-            target_count = 1 + sum(
-                model.frontend._extract_text_token(segment)[0].numel() for segment in group
-            )
+            ids = torch.cat([model.frontend._extract_text_token(s)[0].flatten() for s in group])
+            target_count = 1 + ids.numel()
+            if executor.capture is not None:
+                tokens = model.frontend.tokenizer.tokenizer.convert_ids_to_tokens(ids.tolist())
+                executor.capture.begin("".join(group), tokens + ["<tts_eos>"], 0)
             text = group[0] if config["text_layout"] == "fulltext" else target_text_generator(group)
             context = install_attention(
                 model.model.llm,
                 executor,
                 text_layout=config["text_layout"],
                 target_token_count=target_count,
+                silent_tokens=model.model.silent_tokens,
             )
             with context:
                 if config["text_layout"] == "streaming":

@@ -62,6 +62,7 @@ class DotsRuntime(Runtime):
             prepared["generation_schedule"],
             prompt_text=prepared["prompt_text"],
             text=prepared["text"],
+            capture=executor.capture,
         )
         original_prepare = runtime._prepare_inputs
 

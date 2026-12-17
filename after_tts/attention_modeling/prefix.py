@@ -79,8 +79,14 @@ def frame_states(emissions, transitions, *, lookahead, offline):
         scores, ptr = advance(scores, row, transitions)
         endpoints.append(scores.argmax(-1))
         pointers.append(ptr)
-    residual = []
-    for t in range(len(endpoints)):
-        publish = min(t + lookahead, len(endpoints) - 1)
-        residual.append(traceback(endpoints[publish], pointers[t + 1 : publish + 1]))
-    return torch.stack(endpoints), torch.stack(residual)
+    endpoints = torch.stack(endpoints)
+    return endpoints, delayed_states(endpoints, pointers, range(len(endpoints)), lookahead)
+
+
+def delayed_states(endpoints, pointers, steps, lookahead):
+    """Trace back across all tracker updates, counting delay in accepted frames."""
+    result = []
+    for t, step in enumerate(steps):
+        end = min(t + lookahead, len(steps) - 1)
+        result.append(traceback(endpoints[end], pointers[step + 1 : steps[end] + 1]))
+    return torch.stack(result)

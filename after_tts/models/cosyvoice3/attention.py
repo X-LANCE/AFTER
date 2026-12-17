@@ -290,7 +290,7 @@ def _controlled_streaming_inference(
 
 
 @contextmanager
-def install_attention(llm, executor, *, text_layout, target_token_count):
+def install_attention(llm, executor, *, text_layout, target_token_count, silent_tokens=()):
     """Connect SDK attention tensors and generated text coordinates to the executor."""
     if text_layout not in {"fulltext", "streaming"} or target_token_count <= 0:
         raise ValueError("explicit text layout and positive target token count required")
@@ -355,7 +355,15 @@ def install_attention(llm, executor, *, text_layout, target_token_count):
     def inference(self, *args, **kwargs):
         nonlocal complete
         complete = False
-        yield from decode(self, *args, **kwargs, tracker=tracker)
+        silent = 0
+        for token in decode(self, *args, **kwargs, tracker=tracker):
+            if executor.capture is not None:
+                executor.capture.prompt_keys = tracker.prompt_token_count
+                # The SDK drops consecutive silence tokens after the fifth.
+                silent = silent + 1 if token in silent_tokens else 0
+                if silent <= 5:
+                    executor.capture.commit()
+            yield token
         complete = True
 
     hook = llm.llm.model.model.register_forward_pre_hook(prepare, with_kwargs=True)

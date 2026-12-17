@@ -156,6 +156,8 @@ model.generate(text, prompt=prompt).save("original.wav")
 model.generate(text, prompt=prompt, aci2=True).save("controlled.wav")
 ```
 
+For Alignment Calibration on generated speech, [capture features during synthesis](docs/guide.md#capture-generation-features).
+
 ### Streaming text input
 
 Change the input mode when loading the model. Pass the complete request to

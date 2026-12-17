@@ -42,6 +42,8 @@ def test_matrix():
         if spec["family"] == "qwen3_tts" and spec["input_mode"] == "streaming":
             full = model_for(spec["model_id"])
             assert spec["calibration_heads"] == full.record["calibration_heads"]
+        if model.profile == "cosy-fulltext":
+            assert len(cfg["heads"]) == 9 and cfg["heads"][-1] == [17, 4]
         if spec["family"] == "dots_tts":
             assert len(cfg["heads"]) == 16 and cfg["strength"] == 0.99
         assert set(spec["calibration"]) == set(READOUTS)
@@ -305,6 +307,93 @@ def test_generation():
     model.generate("Hi", prompt=prompt, aci2=True)
     assert torch.equal(raw.audio, model.generate("Hi", prompt=prompt).audio)
     assert not model._checkpoints
+
+
+def test_generate_features(tmp_path):
+    from types import SimpleNamespace
+
+    from after_tts.aci2.attention import AttentionRequest
+    from after_tts.evaluation import replay_free
+    from after_tts.runtime.capture import save_batch
+
+    m = model_for()
+    heads = m.record["calibration_heads"]
+    layer = heads[0][0] - 1
+    indices = [h - 1 for _, h in heads]
+    expected = []
+
+    def synthesize(task, executor):
+        if executor.capture:
+            executor.capture.begin(task["text"], ["H", "i", "<tts_eos>"], 1)
+        outputs = []
+        for i in range(4):
+            query = torch.randn(1, 16, 1, 128)
+            key, value = torch.randn(2, 1, 2, 5 + i, 128)
+            result = executor(
+                AttentionRequest(query, key, value, 128**-0.5),
+                layer_index=layer,
+                query_positions=[4 + i],
+                key_positions=range(4),
+                observed_queries=[0],
+            )
+            # Only the first and third predictions are speech. Skip FILL and EOS.
+            if i in (0, 2):
+                if executor.capture:
+                    executor.capture.commit()
+                outputs.append(result["output"][0, indices, 0])
+        expected.append(torch.stack(outputs))
+        return expected[-1].flatten(), 6400
+
+    m.adapter = SimpleNamespace(inference={"generation": {}}, synthesize=synthesize)
+    prompt = VoicePrompt("private.wav", "prompt transcript")
+    raw = m.generate("Hi", prompt=prompt)
+    assert raw.features is None
+    a, b = [m.generate("Hi", prompt=prompt, capture_features=True) for _ in range(2)]
+    assert not m._checkpoints
+    assert torch.equal(raw.audio, a.audio) and torch.equal(a.audio, b.audio)
+    assert torch.equal(a.features.context, expected[0])
+    assert a.features.ends.tolist() == [0.08, 0.16]
+    assert torch.equal(a.features.anchors, b.features.anchors)
+    a.features.save(tmp_path / "one.npz")
+    row = json.loads((tmp_path / "one.jsonl").read_text())
+    assert row == {"id": "one", "text": "Hi", "language": "en"}
+    path = tmp_path / "batch.npz"
+    save_batch(path, [("a", a.features), ("b", b.features)])
+    for mode in (
+        None,
+        Calibration.absolute(),
+        Calibration.offline(),
+        *(Calibration.online(i) for i in range(3)),
+    ):
+        predictions = list(replay_free(m, path.with_suffix(".jsonl"), path, mode))
+        assert [p["id"] for _, p in predictions] == ["a", "b"]
+        assert predictions[0][1]["boundaries"] == predictions[1][1]["boundaries"]
+
+
+def test_capture_traceback():
+    from after_tts.runtime.capture import Capture
+
+    capture = Capture({"name": "test"}, [0], "en")
+    capture.begin("abc", ["a", "b", "c"], 0)
+    # The first frame has a provisional endpoint of zero. The two-step
+    # traceback through a discarded action revises it to one.
+    for i, (state, ptr) in enumerate(
+        [(0, [0, 0, 0]), (1, [0, 0, 1]), (2, [0, 0, 1]), (0, [0, 1, 1])]
+    ):
+        capture.record(0, torch.tensor([state]), torch.tensor([ptr]), torch.tensor([[i]]))
+        if i in (0, 2):
+            capture.commit()
+    values, paths, _ = capture._layer(0)
+    assert values.flatten().tolist() == [0, 2]
+    assert paths.squeeze(-1).tolist() == [[0, 1, 1, 1], [2, 2, 2, 2]]
+
+
+@pytest.mark.parametrize("options", [{"aci2": True}, {"efficient": True}])
+def test_capture_conflicts(options):
+    m = model_for()
+    with pytest.raises(ValueError, match="Feature capture"):
+        m.generate("Hi", prompt=VoicePrompt("prompt.wav", "Hi"), capture_features=True, **options)
+    assert "adapter" not in vars(m)
 
 
 def test_no_optional_imports():

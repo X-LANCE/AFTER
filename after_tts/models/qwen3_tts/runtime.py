@@ -36,4 +36,10 @@ class QwenRuntime(Runtime):
             executor=executor,
             **config["generation"],
         )
+        if executor.capture is not None:
+            tokens = model.processor.tokenizer.convert_ids_to_tokens(prompt.target_ids.tolist())
+            executor.capture.begin(
+                task["text"], tokens + ["<tts_eos>"], prompt.text_start - prompt.prompt_text_start
+            )
+            executor.capture.frames = range(len(codes[0]))
         return decode_codes(model, prompt, codes)

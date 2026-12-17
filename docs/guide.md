@@ -108,6 +108,30 @@ Use a fresh directory per trial. The CLI runs from the checkout. In Python
 set `repo_root` to the checkout and `bundle` to the extracted weights directory
 when working elsewhere. Omitting `base` enables the pinned Hub download.
 
+### Capture generation features
+
+To align generated speech, save the attention features from the original
+decoding pass. You can then compare calibration settings without running
+the speech model again.
+
+```python
+from after_tts import Calibration
+from after_tts.evaluation import replay_free
+
+result = model.generate(text, prompt=prompt, capture_features=True)
+result.save("demo.wav")
+result.features.save("demo.npz")  # also writes demo.jsonl
+
+_, alignment = next(replay_free(model, "demo.jsonl", "demo.npz", Calibration.online(1)))
+```
+
+Capture supports one segment per request with eager, unconstrained decoding.
+Leave `aci2` and `efficient` off. For a batch, add `--save-features` to
+`speak`. The output directory includes `features.npz` and `features.jsonl`
+alongside the WAVs. Supply a unique `id` per request or use the default
+numbered IDs. The manifest contains the text used for alignment. Add
+reference spans to it before using the features for training.
+
 ### Other families
 
 Start with Python 3.10 and install this project in a separate environment.
@@ -140,11 +164,6 @@ python -m after_tts check --model Qwen/Qwen3-TTS-12Hz-0.6B-Base --input-mode str
 python -m after_tts check --model Fun-CosyVoice3-0.5B-2512
 python -m after_tts check --model Fun-CosyVoice3-0.5B-2512_RL
 ```
-
-For Qwen3-TTS 1.7B full-text and CosyVoice3 Base streaming, ACI 2 uses
-equal stay and advance probabilities. For Alignment Calibration, both Qwen3-TTS
-streaming models and both CosyVoice3 full-text models use equal probabilities. All other
-configurations use fitted transitions.
 
 The checkout’s `configs/` directory takes precedence over the wheel’s
 presets. Edit model settings in `configs/models`, training recipes in
@@ -385,7 +404,6 @@ For Free, replay the captured weighted values and four Viterbi tracks in
 the test bundle. This measures calibration on the original generation
 frames. Running `align` on a synthesized waveform would instead measure a
 second, teacher-forced pass. The test bundle contains no training examples.
-`generate` returns synthesized audio. Use `replay_free` for the captured test sequences.
 
 ```python
 from pathlib import Path
