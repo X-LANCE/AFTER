@@ -45,15 +45,6 @@ model_weight: llm.pt
 speech_token_size: 6561
 stream_speech_chunk: 15
 stream_text_chunk: 5
-calibration_heads:
-- - 17
-  - 3
-- - 17
-  - 2
-- - 17
-  - 7
-- - 17
-  - 1
 frame_seconds: 0.04
 extraction_precision: float32
 calibration_transition:

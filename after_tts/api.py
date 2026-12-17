@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import soundfile as sf
 import yaml
 
-from .config import Calibration, Weights
+from .config import Calibration, Weights, calibration_heads
 
 if TYPE_CHECKING:
     from .runtime.capture import Features
@@ -197,7 +197,7 @@ class TTS:
                 if capture_features:
                     from .runtime.capture import Capture
 
-                    preset = dict(preset, heads=self.record["calibration_heads"], strength=0)
+                    preset = dict(preset, heads=calibration_heads(self.record), strength=0)
                     capture = Capture(self.record, self.hmm.indices(preset["heads"]), language)
                 controller = Controller(
                     self.hmm,

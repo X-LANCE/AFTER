@@ -172,8 +172,8 @@ also stores SHA-256 digests for the HMM and calibrators in `weights.zip`.
 You can change inference settings without downloading weights again.
 
 Head pairs in YAML are one-based `[layer, head]`. Tensor
-indices are zero-based in layer-major order. Keep `calibration_heads` in
-the specified order. All five readouts use the same head order within a profile.
+indices are zero-based in layer-major order. All five calibration models use the first four
+ACI 2 heads in the listed order.
 Each Qwen3-TTS checkpoint uses the same four calibration heads in the same
 order in both input modes.
 Both dots.tts checkpoints use 16 ACI 2 heads and strength 0.99.
@@ -280,7 +280,8 @@ indices (`heads`), ordered string `ids`, cumulative frame `offsets` starting at
 zero, utterance-relative frame `ends` in seconds, and pre-projection weighted
 values (`context`, frames × 4 × head dimension). Relative readouts also need
 `anchors` (frames × 4 paths × 4 heads), in text coordinates for lookaheads
-0, 1, 2 and offline, in that order. Concatenate the two feature lists before
+0, 1, 2 and offline, in that order. For streaming Qwen3-TTS, `bounds`
+records the visible text limit at each speech frame. Concatenate the two feature lists before
 training. Keep training and validation separate.
 
 ```python

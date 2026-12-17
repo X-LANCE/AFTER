@@ -42,15 +42,6 @@ calibration:
     sha256: 8c19c292a4a436a452f5249c3f3bd8e581ee040457090e00fbc8af00942aa7b0
   absolute:
     sha256: 2364755c8857b29ad0294661572cb7eb5c4da02f66939866b53b727deda2f5f5
-calibration_heads:
-- - 6
-  - 13
-- - 6
-  - 14
-- - 7
-  - 1
-- - 7
-  - 2
 frame_seconds: 0.08
 calibration_transition:
 - 0.5

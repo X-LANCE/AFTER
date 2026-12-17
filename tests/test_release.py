@@ -10,6 +10,7 @@ from after_tts import TTS, Calibration, VoicePrompt
 from after_tts.aci2 import Controller
 from after_tts.calibration.readout import predict, timestamps
 from after_tts.calibration.training import train
+from after_tts.config import calibration_heads
 from after_tts.evaluation import best_error
 from after_tts.tts_evaluation.engines import engine_for
 
@@ -38,10 +39,9 @@ def test_matrix():
         assert model.profile == file.stem
         cfg = model.record["aci2"]
         Controller(model.hmm, **cfg)
-        assert cfg["heads"][:4] == spec["calibration_heads"]
         if spec["family"] == "qwen3_tts" and spec["input_mode"] == "streaming":
             full = model_for(spec["model_id"])
-            assert spec["calibration_heads"] == full.record["calibration_heads"]
+            assert calibration_heads(spec) == calibration_heads(full.record)
         if model.profile == "cosy-fulltext":
             assert len(cfg["heads"]) == 9 and cfg["heads"][-1] == [17, 4]
         if spec["family"] == "dots_tts":
@@ -317,7 +317,7 @@ def test_generate_features(tmp_path):
     from after_tts.runtime.capture import save_batch
 
     m = model_for()
-    heads = m.record["calibration_heads"]
+    heads = calibration_heads(m.record)
     layer = heads[0][0] - 1
     indices = [h - 1 for _, h in heads]
     expected = []
@@ -509,17 +509,56 @@ def test_cosy_recording_layout():
 
 
 def test_qwen_visible_units():
-    from after_tts.calibration.features import _prefixes
+    from after_tts.calibration.features import prefix_coordinates
     from after_tts.calibration.mapping import byte_decoder
 
-    profile = {"family": "qwen3_tts"}
+    profile = {"family": "qwen3_tts", "input_mode": "streaming"}
     tokens = ["a", "b", "Ġ", "x", "<tts_eos>"]
-    bounds, _ = _prefixes(tokens, torch.arange(1, 6), "en", profile)
+    bounds, _ = prefix_coordinates(tokens, torch.arange(1, 6), "en", profile)
     assert bounds.tolist() == [1, 1, 2, 3, 5]
     alphabet = {v: k for k, v in byte_decoder().items()}
     word = "".join(alphabet[b] for b in "你".encode())
     tokens = [word[:2], word[2:], "<tts_eos>"]
     for absolute in (False, True):
-        bounds, coords = _prefixes(tokens, torch.arange(1, 4), "zh", profile, absolute=absolute)
+        bounds, coords = prefix_coordinates(
+            tokens, torch.arange(1, 4), "zh", profile, absolute=absolute
+        )
         assert bounds.tolist() == [0, 2, 3]
         assert (coords is None) == absolute
+
+
+def test_streaming_replay_matches_recording(tmp_path):
+    from after_tts.calibration.features import captured, features
+    from after_tts.calibration.readout import limits
+    from after_tts.runtime.capture import Capture
+    from after_tts.runtime.extraction import ExtractedAttention
+
+    model = model_for(input_mode="streaming")
+    heads = calibration_heads(model.record)
+    tracker = Controller(model.hmm, heads=heads, strength=0)
+    (layer,) = tracker.selected_by_layer
+    tokens = ["a", "b", "Ġ", "x", "<tts_eos>"]
+    visible = torch.arange(1, len(tokens) + 1)
+    context = torch.zeros(5, 4, 128)
+    attention = torch.ones(4, 5, 5).tril()
+    attention /= attention.sum(-1, keepdim=True)
+    recording = ExtractedAttention(tuple(tokens), attention, visible, context)
+    capture = Capture(model.record, model.hmm.indices(heads), "en")
+    capture.begin("ab x", tokens, 0)
+    for i, width in enumerate(visible):
+        end, path = tracker.track_rows(layer, [attention[:, i, :width].log()])
+        capture.record(layer, end, path[-1], context[i])
+        capture.commit()
+    capture.finish(0.4).save(tmp_path / "sample.npz")
+    bounds = torch.tensor([1, 1, 2, 3, 5])
+    for variant in READOUTS:
+        cp = model.checkpoint(variant)
+        real = features(lambda *a, **kw: recording, cp, range(400), 1000, "ab x", "en")
+        _, free = next(captured(cp, tmp_path / "sample.jsonl", tmp_path / "sample.npz"))
+        delay = 5 if cp.net.bidirectional else cp.net.lookahead
+        assert torch.equal(limits(free), bounds[(torch.arange(5) + delay).clamp_max(4)])
+        assert torch.equal(limits(free), limits(real))
+        if not cp.net.absolute:
+            assert torch.equal(free["anchor"], real["anchor"])
+            assert torch.equal(free["residual"], real["residual"])
+        assert timestamps(cp, free) == timestamps(cp, real)

@@ -13,8 +13,16 @@ from .mapping import byte_decoder, clean, ownership, token_ownership
 from .units import output_units
 
 
-def _prefixes(tokens, visible, language, profile, *, absolute=False):
+def publish_frames(n, lookahead):
+    return (torch.arange(n) + lookahead).clamp_max(n - 1)
+
+
+def prefix_coordinates(tokens, visible, language, profile, *, absolute=False):
     """Coordinates and output bounds at each newly visible Qwen text key."""
+    if profile["family"] != "qwen3_tts" or profile["input_mode"] != "streaming":
+        return None, None
+    if visible[-1] < len(tokens) - 1:
+        raise ValueError("Speech ended before the target text was visible")
     decode = codecs.getincrementaldecoder("utf-8")()
     alphabet = byte_decoder()
     text, owners = "", []
@@ -56,19 +64,13 @@ def features(extract, cp, waveform, rate, text, language):
     n = min(n, math.ceil((duration - 1e-9) / step))
     ends = torch.arange(1, n + 1, dtype=torch.float64) * step
     ends[-1] = duration
-    x = _sample(cp, text, language, contexts[:n], ends, "real")
     visible = result.visible_text_lengths[:n]
-    prefix = (
-        cp.profile["family"] == "qwen3_tts"
-        and cp.profile["input_mode"] == "streaming"
-        and not cp.net.bidirectional
-    )
-    if prefix:
-        bounds, coords = _prefixes(
+    bounds = coords = None
+    if not cp.net.bidirectional:
+        bounds, coords = prefix_coordinates(
             result.tokens, visible, language, cp.profile, absolute=cp.net.absolute
         )
-        publish = (torch.arange(n) + cp.net.lookahead).clamp_max(n - 1)
-        x["limit"] = bounds[publish]
+    x = _sample(cp, text, language, contexts[:n], ends, "real", bounds)
     if not cp.net.absolute:
         emissions = cp.feature_model.emissions(
             attention[:, :n],
@@ -81,7 +83,8 @@ def features(extract, cp, waveform, rate, text, language):
             lookahead=cp.net.lookahead,
             offline=cp.net.bidirectional,
         )
-        if prefix:
+        if coords is not None:
+            publish = publish_frames(n, cp.net.lookahead)
             x["anchor"] = coords[visible[:, None] - 1, causal]
             x["residual"] = coords[visible[publish, None] - 1, delayed]
             return x
@@ -92,8 +95,8 @@ def features(extract, cp, waveform, rate, text, language):
     return x
 
 
-def _sample(cp, text, language, context, ends, domain):
-    return {
+def _sample(cp, text, language, context, ends, domain, bounds):
+    x = {
         "context": context,
         "ends": ends,
         "units": output_units(text, language),
@@ -102,6 +105,9 @@ def _sample(cp, text, language, context, ends, domain):
         "model": cp.config["tts_model_id"],
         "variant": cp.config["variant"],
     }
+    if bounds is not None and not cp.net.bidirectional:
+        x["limit"] = bounds[publish_frames(len(ends), cp.net.lookahead)]
+    return x
 
 
 def captured(cp, manifest, archive):
@@ -118,12 +124,19 @@ def captured(cp, manifest, archive):
         if data["ids"].tolist() != [r["id"] for r in rows]:
             raise ValueError("Feature and manifest IDs differ")
         offsets = data["offsets"]
+        bounds = torch.from_numpy(data["bounds"]) if "bounds" in data else None
         contexts, ends = (torch.from_numpy(data[k]) for k in ("context", "ends"))
         if not cp.net.absolute:
             anchors = torch.from_numpy(data["anchors"])
     for row, start, stop in zip(rows, offsets[:-1], offsets[1:], strict=True):
         x = _sample(
-            cp, row["text"], row["language"], contexts[start:stop], ends[start:stop], "free"
+            cp,
+            row["text"],
+            row["language"],
+            contexts[start:stop],
+            ends[start:stop],
+            "free",
+            None if bounds is None else bounds[start:stop],
         )
         if not cp.net.absolute:
             a = anchors[start:stop]

@@ -6,6 +6,7 @@ import torch
 
 from ..attention_modeling.gmm import GaussianMixtureParameters
 from ..attention_modeling.transitions import resolve_transition_probabilities
+from ..config import calibration_heads
 from .model import ScalarAligner
 
 
@@ -15,7 +16,7 @@ class Checkpoint:
         self.config = c = self.payload["config"]
         self.shared_fit = hmm
         self.profile = profile
-        self.heads = profile["calibration_heads"]
+        self.heads = calibration_heads(profile)
         if (
             c["variant"] != variant
             or c["tts_model_id"] != profile["name"]

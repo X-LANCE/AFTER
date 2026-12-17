@@ -4,6 +4,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+def calibration_heads(profile):
+    """The first four ACI 2 heads, in checkpoint order."""
+    return profile["aci2"]["heads"][:4]
+
+
 @dataclass(frozen=True)
 class Calibration:
     lookahead: int | None
