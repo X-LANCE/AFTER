@@ -30,7 +30,7 @@ overhead. On CosyVoice3, ACI 2 on the frozen base model (**3.22%** Chinese CER,
 modifying weights, and stacks orthogonally on top of RL (**2.69%**, **7.08%**). On long texts, Qwen3-TTS and
 VoxCPM2 also made fewer errors with ACI 2 while maintaining comparable
 speaker similarity and predicted speech quality.
-On a speaker-disjoint test of recorded and generated speech, **Alignment
+In the paper’s speaker-disjoint test of recorded and generated speech, **Alignment
 Calibration** reduced mean boundary error from **290 to 45 ms** in English
 and from **278 to 54 ms** in Mandarin offline. With two frames of lookahead,
 the corresponding errors were **56 and 63 ms**. These averages give equal
@@ -118,7 +118,7 @@ Check my hardware, recommend a compatible model, and ask me which model
 to use and where to run it. Default to full-text input.
 
 Ask if I want the paper’s alignment test data for the four main models
-(about 3.4 GB including audio). Confirm large downloads or paid resources
+(about 3.5 GB including audio). Confirm large downloads or paid resources
 before proceeding.
 
 Create an isolated environment, install dependencies, and verify the

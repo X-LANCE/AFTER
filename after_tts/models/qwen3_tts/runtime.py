@@ -1,40 +1,44 @@
+from functools import cached_property, partial
+
 from after_tts.models.base import Runtime
 
 
 class QwenRuntime(Runtime):
-    def load(self, weights, inference, device):
+    @cached_property
+    def model(self):
         from .weights import load_model
 
-        self.model = load_model(
-            weights.base,
-            device=device,
-            dtype=self.dtype,
-        )
+        wrapper = load_model(self.weights.base, device=self.device, dtype=self.dtype)
+        wrapper.model.talker.code_predictor.set_attn_implementation("sdpa")
+        return wrapper
 
-        self.model.model.talker.code_predictor.set_attn_implementation("sdpa")
+    def extractor(self):
+        from .extraction import extract_attention
 
-    def synthesize(self, task, executor):
+        return partial(extract_attention, self.model, text_layout=self.profile["input_mode"])
+
+    def synthesize(self, task, executor, generation):
         from after_tts.models.qwen3_tts.generation import (
             build_voice_clone_prompt,
             decode_codes,
             generate_codes,
         )
 
-        model, config = self.model, self.inference
+        model = self.model
         language = {"en": "English", "zh": "Chinese"}[task["language"]]
         arguments = {
             "text": task["text"],
             "language": language,
             "ref_audio": str(task["prompt_audio"]),
             "ref_text": task["prompt_text"],
-            "non_streaming_mode": config["text_layout"] == "fulltext",
+            "non_streaming_mode": self.profile["input_mode"] == "fulltext",
         }
         prompt = build_voice_clone_prompt(model, **arguments)
         codes = generate_codes(
             model,
             prompt,
             executor=executor,
-            **config["generation"],
+            **generation,
         )
         if executor.capture is not None:
             tokens = model.processor.tokenizer.convert_ids_to_tokens(prompt.target_ids.tolist())

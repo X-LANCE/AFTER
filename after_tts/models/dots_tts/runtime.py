@@ -2,23 +2,38 @@
 
 from __future__ import annotations
 
+from functools import cached_property, partial
+
 import torch
 
 from after_tts.models.base import Runtime
 
 
 class DotsRuntime(Runtime):
-    def load(self, weights, inference, device):
+    @cached_property
+    def backbone(self):
+        from .extraction import load_dots_extractor
+
+        return load_dots_extractor(self.weights.base, device=self.device, dtype=self.precision)
+
+    def extractor(self):
+        from .extraction import extract_attention
+
+        return partial(extract_attention, self.backbone)
+
+    def prepare_generation(self, layout):
+        device = self.device
         # The official runtime selects bare `cuda`, so bind this worker's
         # current device before it constructs and moves the model.
         if torch.device(device).type != "cuda" or torch.device(device).index is None:
             raise ValueError("dots.tts requires an indexed CUDA device")
         from dots_tts.runtime import DotsTtsRuntime as RuntimeClass
 
-        options = inference["generation"]
+        options = self.profile["generation"]
         with torch.cuda.device(device):
-            self.model = RuntimeClass.from_pretrained(
-                str(weights.base),
+            self.model = RuntimeClass(
+                self.backbone.model,
+                self.weights.base,
                 precision=self.precision,
                 optimize=False,
                 max_generate_length=options["max_generate_length"],
@@ -26,8 +41,8 @@ class DotsRuntime(Runtime):
             )
         core = self.model.model.core
         if (
-            core.llm.config.num_hidden_layers != inference["layout"]["num_layers"]
-            or core.llm.config.num_attention_heads != inference["layout"]["heads_per_layer"]
+            core.llm.config.num_hidden_layers != layout["num_layers"]
+            or core.llm.config.num_attention_heads != layout["heads_per_layer"]
             or core.llm.config.num_key_value_heads != 2
         ):
             raise ValueError("dots.tts checkpoint LLM layout differs from native model identity")
@@ -37,14 +52,13 @@ class DotsRuntime(Runtime):
         if actual_backend != "sdpa":
             raise ValueError("dots.tts attention adapter requires SDK loading with sdpa")
 
-    def synthesize(self, task, executor):
+    def synthesize(self, task, executor, generation):
         with torch.cuda.device(self.device):
-            return self._synthesize(task, executor)
+            return self._synthesize(task, executor, generation)
 
-    def _synthesize(self, task, executor):
+    def _synthesize(self, task, executor, options):
         from .attention import install_online_attention, text_spans
 
-        options = self.inference["generation"]
         prompt_audio = str(task["prompt_audio"])
         prompt_text = task["prompt_text"]
         arguments = {

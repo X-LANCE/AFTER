@@ -2,7 +2,6 @@
 
 import random
 from contextlib import contextmanager
-from copy import copy
 
 import numpy as np
 import torch
@@ -28,18 +27,14 @@ def isolated_rng():
 @isolated_rng()
 @torch.inference_mode()
 def run(adapter, task, controller, *, efficient, length, capture=None):
-    # Never edit shared adapter settings or retain request state on SDK objects.
-    request = copy(adapter)
-    request.inference = dict(
-        adapter.inference, generation={**adapter.inference["generation"], **length}
-    )
+    generation = {**adapter.profile["generation"], **length}
     backend = SDPABackend() if efficient and controller is None else EagerBackend()
     seed = task["seed"]
     torch.manual_seed(seed)
     random.seed(seed)
     np.random.seed(seed)
     executor = AttentionExecutor(backend, controller, capture=capture)
-    waveform, rate = request.synthesize(task, executor)
+    waveform, rate = adapter.synthesize(task, executor, generation)
     if efficient and controller and controller.decode_kernel is None:
         raise RuntimeError("Request ended without entering fused decode")
     audio = torch.as_tensor(waveform).reshape(-1)

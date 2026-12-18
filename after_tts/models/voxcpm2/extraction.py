@@ -1,9 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from functools import partial
-from pathlib import Path
-
 import numpy as np
 import torch
 
@@ -16,60 +12,6 @@ from after_tts.runtime.extraction import (
 )
 
 from .attention import install_attention
-
-
-@dataclass(frozen=True)
-class VoxCPM2Extractor:
-    model: object
-    model_path: Path
-    num_layers: int
-    heads_per_layer: int
-
-
-def load_voxcpm2_extractor(
-    model_path: str | Path,
-    *,
-    device: str,
-    dtype: str,
-) -> VoxCPM2Extractor:
-    from voxcpm.model.voxcpm2 import VoxCPM2Model
-
-    model_path = Path(model_path).resolve()
-    model = VoxCPM2Model.from_local(
-        str(model_path),
-        optimize=False,
-        device=device,
-    )
-    expected_dtype = getattr(torch, dtype)
-    actual_dtype = next(model.base_lm.parameters()).dtype
-    if actual_dtype != expected_dtype:
-        raise ValueError(
-            f"VoxCPM2 base_lm loaded as {actual_dtype}, but extraction dtype is {expected_dtype}"
-        )
-
-    # Paired-forward extraction only needs these modules. Removing the residual
-    # LM and diffusion decoder releases their weights without changing base_lm.
-    for name in (
-        "residual_lm",
-        "feat_decoder",
-        "lm_to_dit_proj",
-        "res_to_dit_proj",
-        "fusion_concat_proj",
-        "stop_proj",
-        "stop_actn",
-        "stop_head",
-    ):
-        if hasattr(model, name):
-            setattr(model, name, None)
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
-
-    return VoxCPM2Extractor(
-        model=model,
-        model_path=model_path,
-        num_layers=int(model.config.lm_config.num_hidden_layers),
-        heads_per_layer=int(model.config.lm_config.num_attention_heads),
-    )
 
 
 @torch.inference_mode()
@@ -139,7 +81,7 @@ def _build_paired_inputs(
 
 @torch.inference_mode()
 def extract_attention(
-    extractor: VoxCPM2Extractor,
+    model,
     waveform: np.ndarray,
     sample_rate: int,
     text: str,
@@ -147,7 +89,7 @@ def extract_attention(
     *,
     selected_heads=None,
 ) -> ExtractedAttention:
-    model = extractor.model
+    layout = model.config.lm_config
     audio_patches = _encode_audio_patches(model, waveform, sample_rate)
     speech_steps = int(audio_patches.shape[1])
 
@@ -183,7 +125,7 @@ def extract_attention(
         tokens=tokens,
     )
     with (
-        capture.selected_values(model.base_lm.layers, extractor.heads_per_layer, selected_heads),
+        capture.selected_values(model.base_lm.layers, layout.num_attention_heads, selected_heads),
         install_attention(
             model,
             AttentionExecutor(EagerBackend(), observe=capture.observe),
@@ -192,11 +134,4 @@ def extract_attention(
         ),
     ):
         model.base_lm(inputs_embeds=combined, is_causal=True)
-    return capture.result(num_layers=extractor.num_layers, selected_heads=selected_heads)
-
-
-def load_extractor(weights, model, *, device, dtype):
-    if model["input_mode"] != "fulltext":
-        raise ValueError("VoxCPM2 extraction requires complete weights and fulltext layout")
-    extractor = load_voxcpm2_extractor(weights.base, device=device, dtype=dtype)
-    return partial(extract_attention, extractor)
+    return capture.result(num_layers=layout.num_hidden_layers, selected_heads=selected_heads)

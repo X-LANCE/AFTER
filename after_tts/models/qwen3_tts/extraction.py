@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import partial
-from pathlib import Path
 
 import numpy as np
 import torch
@@ -21,20 +19,6 @@ class PairedForwardInputs:
     query_start: int
     prediction_steps: int
     tokens: tuple[str, ...]
-
-
-def load_qwen_wrapper(
-    model_path: str | Path,
-    *,
-    device: str,
-    dtype: str,
-):
-    from after_tts.models.qwen3_tts.weights import load_model
-
-    wrapper = load_model(model_path, device=device, dtype=getattr(torch, dtype))
-    if wrapper.model.tts_model_type != "base":
-        raise ValueError("offline paired-data extraction requires a Qwen3-TTS Base model")
-    return wrapper
 
 
 @torch.inference_mode()
@@ -134,8 +118,3 @@ def extract_attention(
         tokens=paired.tokens,
     )
     return capture.discrete(model, model.model.layers, paired, selected_heads)
-
-
-def load_extractor(weights, model, *, device, dtype):
-    wrapper = load_qwen_wrapper(weights.base, device=device, dtype=dtype)
-    return partial(extract_attention, wrapper, text_layout=model["input_mode"])

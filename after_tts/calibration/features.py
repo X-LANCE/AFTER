@@ -17,9 +17,13 @@ def publish_frames(n, lookahead):
     return (torch.arange(n) + lookahead).clamp_max(n - 1)
 
 
+def uses_prefix(profile):
+    return profile["family"] == "qwen3_tts" and profile["input_mode"] == "streaming"
+
+
 def prefix_coordinates(tokens, visible, language, profile, *, absolute=False):
     """Coordinates and output bounds at each newly visible Qwen text key."""
-    if profile["family"] != "qwen3_tts" or profile["input_mode"] != "streaming":
+    if not uses_prefix(profile):
         return None, None
     if visible[-1] < len(tokens) - 1:
         raise ValueError("Speech ended before the target text was visible")
@@ -124,7 +128,11 @@ def captured(cp, manifest, archive):
         if data["ids"].tolist() != [r["id"] for r in rows]:
             raise ValueError("Feature and manifest IDs differ")
         offsets = data["offsets"]
-        bounds = torch.from_numpy(data["bounds"]) if "bounds" in data else None
+        bounds = None
+        if uses_prefix(cp.profile) and not cp.net.bidirectional:
+            if "bounds" not in data:
+                raise ValueError("Streaming Qwen3-TTS features require visible text bounds")
+            bounds = torch.from_numpy(data["bounds"])
         contexts, ends = (torch.from_numpy(data[k]) for k in ("context", "ends"))
         if not cp.net.absolute:
             anchors = torch.from_numpy(data["anchors"])

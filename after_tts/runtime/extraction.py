@@ -94,11 +94,21 @@ class TextAttentionCapture:
     def result(self, *, num_layers, selected_heads=None, eos=False):
         if set(self.layers) != set(range(num_layers)):
             raise ValueError("model execution did not capture every attention layer")
-        raw = torch.cat([self.layers[i] for i in range(num_layers)], dim=0)
         visible = self.text_keys.cpu()[None, :] <= self.queries.cpu()[:, None]
         lengths = visible.sum(dim=-1)
         if bool((lengths == 0).any()) or int(lengths[-1]) != len(self.tokens):
             raise ValueError("prediction queries must see text and end with complete text")
+        contexts = None
+        if selected_heads is None:
+            raw = torch.cat([self.layers[i] for i in range(num_layers)])
+        else:
+            frames = len(lengths) - int(eos)
+            visible, lengths = visible[:frames], lengths[:frames]
+            width = self.layers[0].shape[0]
+            raw = torch.stack([self.layers[h // width][h % width, :frames] for h in selected_heads])
+            contexts = torch.stack(
+                [self.contexts[i][:frames] for i in range(len(selected_heads))], 1
+            )
         if not torch.isfinite(raw).all() or bool((raw < 0).any()):
             raise ValueError("model returned invalid attention probabilities")
         if bool((raw.masked_select(~visible[None]) != 0).any()):
@@ -106,14 +116,4 @@ class TextAttentionCapture:
         mass = raw.sum(dim=-1)
         if bool((mass <= 0).any()):
             raise ValueError("prediction query has no text attention mass")
-        normalized = raw / mass[..., None]
-        if selected_heads is None:
-            return ExtractedAttention(self.tokens, normalized, lengths)
-        frames = len(lengths) - int(eos)
-        contexts = torch.stack([self.contexts[i] for i in range(len(selected_heads))], 1)
-        return ExtractedAttention(
-            self.tokens,
-            normalized[list(selected_heads), :frames],
-            lengths[:frames],
-            contexts[:frames],
-        )
+        return ExtractedAttention(self.tokens, raw / mass[..., None], lengths, contexts)

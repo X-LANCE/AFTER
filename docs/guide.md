@@ -138,7 +138,7 @@ Start with Python 3.10 and install this project in a separate environment.
 Use the SDK requirements at the pinned commit with these version constraints.
 
 * VoxCPM2 uses torch and torchaudio 2.8.0. Install dependencies with
-  `python -m pip install . ./third_party/VoxCPM torch==2.8.0 torchaudio==2.8.0`.
+  `python -m pip install . ./third_party/VoxCPM torch==2.8.0 torchaudio==2.8.0 transformers==4.57.3`.
 * dots.tts synthesis requires an indexed CUDA device such as `cuda:0`. Install with `python -m pip install . ./third_party/dots.tts torch==2.8.0 torchaudio==2.8.0 transformers==4.57.3 numpy==2.2.6 importlib-resources==7.1.0 'langcodes[data]==3.5.1' lingua-language-detector==2.1.1 pynini==2.1.7 safetensors==0.8.0 torchdiffeq==0.2.5 WeTextProcessing==1.2.0`.
 * CosyVoice3 accepts recordings up to 30 seconds for alignment and feature
   extraction. It needs the nested Matcha-TTS checkout. Use torch and torchaudio
@@ -250,8 +250,8 @@ the selected lookahead. Offline readout uses the full Viterbi path.
 Text input mode and readout latency are independent. For example, load
 Qwen3-TTS 1.7B Base with `input_mode="streaming"` and pass
 `calibration=Calibration.online(2)` to `align` for two frames of lookahead.
-On recordings, this configuration limits online predictions to the text
-visible when each boundary is read out.
+Online calibration uses only the text visible at readout, both for recordings
+and for replay of captured generation features.
 
 The two-layer LSTM has 232 units online and 137 units per direction offline.
 A two-layer MLP predicts a correction to the mean anchor. The absolute
@@ -377,6 +377,10 @@ acoustic encoder's device-specific numerical behavior.
 ```sh
 python -m after_tts align --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --base base --input test.jsonl --out offline.jsonl
 ```
+
+Use the weights and evaluation files from the same release. The paper
+reports the original measurements. Updated calibrators and regenerated
+CosyVoice3 Base full-text samples can change the scores.
 
 The paper averages four full-text systems (Qwen3-TTS 1.7B Base, CosyVoice3
 Base, VoxCPM2 and dots.tts Base). Report the other seven configurations

@@ -70,6 +70,7 @@ def load_cosyvoice3_extractor(
     speech_chunk: int,
     device: str,
     dtype: str,
+    llm=None,
 ) -> CosyVoice3Extractor:
     """Load only the CosyVoice3 language model and speech tokenizer."""
 
@@ -80,19 +81,22 @@ def load_cosyvoice3_extractor(
 
     model_path = Path(model_path).expanduser().resolve()
     blank_path = model_path / "CosyVoice-BlankEN"
-    qwen = Qwen2Encoder(str(blank_path))
-    llm = CosyVoice3LM(
-        llm_input_size=int(qwen.model.config.hidden_size),
-        llm_output_size=int(qwen.model.config.hidden_size),
-        speech_token_size=int(speech_token_size),
-        llm=qwen,
-        sampling=partial(ras_sampling, top_p=0.8, top_k=25, win_size=10, tau_r=0.1),
-        mix_ratio=[int(text_chunk), int(speech_chunk)],
-    )
-    weight_path = model_path / model_weight
-    llm.load_state_dict(torch.load(weight_path, map_location="cpu", weights_only=True), strict=True)
-    torch_dtype = getattr(torch, dtype)
-    llm.to(device=device, dtype=torch_dtype).eval()
+    if llm is None:
+        qwen = Qwen2Encoder(str(blank_path))
+        llm = CosyVoice3LM(
+            llm_input_size=int(qwen.model.config.hidden_size),
+            llm_output_size=int(qwen.model.config.hidden_size),
+            speech_token_size=int(speech_token_size),
+            llm=qwen,
+            sampling=partial(ras_sampling, top_p=0.8, top_k=25, win_size=10, tau_r=0.1),
+            mix_ratio=[int(text_chunk), int(speech_chunk)],
+        )
+        weight_path = model_path / model_weight
+        llm.load_state_dict(
+            torch.load(weight_path, map_location="cpu", weights_only=True), strict=True
+        )
+        torch_dtype = getattr(torch, dtype)
+        llm.to(device=device, dtype=torch_dtype).eval()
     llm.llm.model.config._attn_implementation = "eager"
 
     tokenizer = get_qwen_tokenizer(
@@ -206,7 +210,7 @@ def extract_attention(
     return capture.discrete(model, model.layers, paired, selected_heads)
 
 
-def load_extractor(weights, model, *, device, dtype):
+def load_extractor(weights, model, *, device, dtype, llm=None):
     extractor = load_cosyvoice3_extractor(
         weights.base,
         model_weight=str(weights.selected_weight().relative_to(weights.base.resolve())),
@@ -215,5 +219,6 @@ def load_extractor(weights, model, *, device, dtype):
         speech_chunk=model["stream_speech_chunk"],
         device=device,
         dtype=dtype,
+        llm=llm,
     )
     return partial(extract_attention, extractor, text_layout=model["input_mode"])

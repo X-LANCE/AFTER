@@ -31,22 +31,18 @@ aci2:
   tau: 0.01
 calibration:
   online-0:
-    sha256: c7bbb19bdd94de2c624dc55866f86a375c3dcf80b627fa3689eef238ee963b0d
+    sha256: 415a87d4a3279f7228dc7c2a69ac3db874c5f9331170602a97147a888c6701d3
   online-1:
-    sha256: 24566b5d48b27243f160dc6a153c5c3fb933372adc55ac88f7920d101c54a76e
+    sha256: 0fa0dea28e3b9a0470dcfca1ffe63a3a9e1c2c909c1258f7c7318204b9bee694
   online-2:
-    sha256: 08d22e2eb712c86e6b5769926bf18069bb229b997d44f66e4692861d2e8ca930
+    sha256: 46268b522faa510cef5d6144baa4c5090b8697215c12a1798339c7d48ce2faf7
   offline:
-    sha256: 959478dbd2768f28086f7da9fb8204c6c676f9f6e8b15c042a6ef6bf593750ab
+    sha256: 90dac13dc915db15cc6dc0082cbe50be20c309b9f0f651fa96e499561c4a05e2
   absolute:
-    sha256: 7614c03a46076917cab07aabeb2e9b3fbb4120aaec43d2e398570e1d85bb2e31
+    sha256: c2cf483f203e2364fd1b9698fe62db4b0f8931981748c2e6707ad63039eb9b3c
 repo: FunAudioLLM/Fun-CosyVoice3-0.5B-2512
 model_weight: llm.pt
 speech_token_size: 6561
 stream_speech_chunk: 15
 stream_text_chunk: 5
 frame_seconds: 0.04
-extraction_precision: float32
-calibration_transition:
-- 0.5
-- 0.5

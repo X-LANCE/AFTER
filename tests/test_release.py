@@ -49,7 +49,7 @@ def test_matrix():
         assert set(spec["calibration"]) == set(READOUTS)
         for variant in model.record["calibration"]:
             cp = model.checkpoint(variant)
-            assert cp.feature_transitions.shape == (4, model.hmm.advance + 1)
+            assert torch.equal(cp.feature_transitions, model.hmm.transitions[cp.config["heads"]])
             assert set(cp.payload) == {"config", "stats", "model"}
             c = cp.config
             nh = cp.shared_fit.layout["heads_per_layer"]
@@ -298,10 +298,10 @@ def test_generation():
 
     model = model_for()
 
-    def synthesize(task, executor):
+    def synthesize(task, executor, generation):
         return torch.rand(12), 24000
 
-    model.adapter = SimpleNamespace(inference={"generation": {}}, synthesize=synthesize)
+    model.adapter = SimpleNamespace(profile={"generation": {}}, synthesize=synthesize)
     prompt = VoicePrompt("example.wav", "Hi")
     raw = model.generate("Hi", prompt=prompt)
     model.generate("Hi", prompt=prompt, aci2=True)
@@ -322,7 +322,7 @@ def test_generate_features(tmp_path):
     indices = [h - 1 for _, h in heads]
     expected = []
 
-    def synthesize(task, executor):
+    def synthesize(task, executor, generation):
         if executor.capture:
             executor.capture.begin(task["text"], ["H", "i", "<tts_eos>"], 1)
         outputs = []
@@ -344,7 +344,7 @@ def test_generate_features(tmp_path):
         expected.append(torch.stack(outputs))
         return expected[-1].flatten(), 6400
 
-    m.adapter = SimpleNamespace(inference={"generation": {}}, synthesize=synthesize)
+    m.adapter = SimpleNamespace(profile={"generation": {}}, synthesize=synthesize)
     prompt = VoicePrompt("private.wav", "prompt transcript")
     raw = m.generate("Hi", prompt=prompt)
     assert raw.features is None
@@ -562,3 +562,27 @@ def test_streaming_replay_matches_recording(tmp_path):
             assert torch.equal(free["anchor"], real["anchor"])
             assert torch.equal(free["residual"], real["residual"])
         assert timestamps(cp, free) == timestamps(cp, real)
+
+    # A missing prefix must not turn a streaming replay into a full-text readout.
+    from dataclasses import replace
+
+    replace(capture.finish(0.4), bounds=None).save(tmp_path / "missing.npz")
+    with pytest.raises(ValueError, match="bounds"):
+        next(
+            captured(
+                model.checkpoint("online-0"), tmp_path / "missing.jsonl", tmp_path / "missing.npz"
+            )
+        )
+
+
+def test_recording_ignores_unselected_heads_and_eos():
+    from after_tts.runtime.extraction import TextAttentionCapture
+
+    capture = TextAttentionCapture(queries=[1, 2], text_keys=[0], tokens=["a"])
+    capture.add(0, torch.tensor([[[[1.0], [0.5], [0.0]], [[1.0], [0.0], [0.0]]]]))
+    capture.contexts[0] = torch.ones(2, 3)
+    result = capture.result(num_layers=1, selected_heads=[0], eos=True)
+    assert result.attention.tolist() == [[[1.0]]]
+    assert result.contexts.shape == (1, 1, 3)
+    with pytest.raises(ValueError, match="mass"):
+        capture.result(num_layers=1)

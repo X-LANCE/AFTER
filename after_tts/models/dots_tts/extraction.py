@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
-from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -198,13 +197,3 @@ def extract_attention(
         if selected_heads is None
         else torch.stack([contexts[i] for i in range(len(selected))], 1),
     )
-
-
-def load_extractor(weights, model, *, device: str, dtype: str):
-    wrapper = load_dots_extractor(
-        weights.base,
-        device=device,
-        dtype=dtype,
-        text_layout=model["input_mode"],
-    )
-    return partial(extract_attention, wrapper)

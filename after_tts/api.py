@@ -117,28 +117,21 @@ class TTS:
             self._checkpoints[variant] = Checkpoint(path, self.record, self.hmm, variant)
 
     @cached_property
-    def adapter(self):
+    def _runtime(self):
         from .models import adapter_for
 
-        cfg = self.record
-        inference = {
-            "generation": cfg["generation"],
-            "text_layout": cfg["input_mode"],
-            "layout": self.hmm.layout,
-            "wetext": self.wetext,
-        }
-        return adapter_for(cfg["family"], self.repo)(self.weights, inference, device=self.device)
+        runtime = adapter_for(self.record["family"], self.repo)
+        return runtime(self.weights, self.record, device=self.device, wetext=self.wetext)
+
+    @cached_property
+    def adapter(self):
+        # Load generation components before entering seeded, request-local inference.
+        self._runtime.prepare_generation(self.hmm.layout)
+        return self._runtime
 
     @cached_property
     def extractor(self):
-        from .models import adapter_for
-
-        return adapter_for(self.record["family"], self.repo, extract=True)(
-            self.weights,
-            self.record,
-            device=self.device,
-            dtype=self.record.get("extraction_precision", "bfloat16"),
-        )
+        return self._runtime.extractor()
 
     def generate(
         self,

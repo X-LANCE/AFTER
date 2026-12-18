@@ -44,7 +44,3 @@ speech_token_size: 6561
 stream_speech_chunk: 15
 stream_text_chunk: 5
 frame_seconds: 0.04
-extraction_precision: float32
-calibration_transition:
-- 0.5
-- 0.5
