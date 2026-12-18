@@ -22,7 +22,7 @@ def uses_prefix(profile):
 
 
 def prefix_coordinates(tokens, visible, language, profile, *, absolute=False):
-    """Coordinates and output bounds at each newly visible Qwen text key."""
+    """Coordinates and output bounds at each newly visible text key."""
     if not uses_prefix(profile):
         return None, None
     if visible[-1] < len(tokens) - 1:
@@ -131,7 +131,7 @@ def captured(cp, manifest, archive):
         bounds = None
         if uses_prefix(cp.profile) and not cp.net.bidirectional:
             if "bounds" not in data:
-                raise ValueError("Streaming Qwen3-TTS features require visible text bounds")
+                raise ValueError("Missing per-frame text bounds for online calibration")
             bounds = torch.from_numpy(data["bounds"])
         contexts, ends = (torch.from_numpy(data[k]) for k in ("context", "ends"))
         if not cp.net.absolute:

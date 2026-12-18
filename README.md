@@ -25,10 +25,7 @@ the TTS model.
 Across four TTS families, **Attention-Constrained Inference 2 (ACI 2)** reduced
 English WER by up to **25.7%** and Chinese CER by up to **45.2%** relative
 to unconstrained decoding on challenging texts, with under **1%** extra inference
-overhead. On CosyVoice3, ACI 2 on the frozen base model (**3.22%** Chinese CER,
-**7.60%** English WER) outperforms the official RL checkpoint (**3.73%**, **8.13%**) without
-modifying weights, and stacks orthogonally on top of RL (**2.69%**, **7.08%**). On long texts, Qwen3-TTS and
-VoxCPM2 also made fewer errors with ACI 2 while maintaining comparable
+overhead. On Long-TTS-Eval, ACI 2 also reduced errors while maintaining comparable
 speaker similarity and predicted speech quality.
 In the paper’s speaker-disjoint test of recorded and generated speech, **Alignment
 Calibration** reduced mean boundary error from **290 to 45 ms** in English
