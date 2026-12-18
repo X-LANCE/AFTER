@@ -198,17 +198,17 @@ preset = yaml.safe_load(Path("configs/models/qwen-fulltext.yaml").read_text())
 hmm = GMMHMM.load(Path("weights") / preset["name"] / "hmm.json")
 heads = preset["aci2"]["heads"][:2]
 tracker = hmm.tracker(heads=heads)
-for length in (1, 2, 3):
-    endpoints = tracker.update(torch.ones(2, length))
+rows = torch.rand(hmm.model.num_heads, 4, 3)
+for row in rows[hmm.indices(heads)].unbind(1):
+    endpoints = tracker.update(row)
 previous = tracker.traceback(1)
 controller = Controller(hmm, **preset["aci2"])
-rows = torch.rand(hmm.model.num_heads, 4, 3)
 emissions = hmm.emissions(rows)
 path, scores = hmm.viterbi(emissions)
 posterior = hmm.forward_backward(emissions).posterior
 ```
 
-Use one tracker or controller per request. The controller accepts selected
+Use a streaming preset for a growing text prefix. Create one tracker or controller per request. The controller accepts selected
 logits through `control_rows_with_bias`. Supply a zero-based layer index and
 rows of shape `[selected heads, visible keys]` in that layer’s configured head order.
 It returns a list of logit bias tensors in the supplied query order.

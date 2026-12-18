@@ -6,6 +6,8 @@ from dataclasses import dataclass
 
 import torch
 
+from ..attention_modeling.gmm import text_distribution
+
 
 def resample(waveform, source_rate, target_rate):
     if source_rate != target_rate:
@@ -109,11 +111,6 @@ class TextAttentionCapture:
             contexts = torch.stack(
                 [self.contexts[i][:frames] for i in range(len(selected_heads))], 1
             )
-        if not torch.isfinite(raw).all() or bool((raw < 0).any()):
-            raise ValueError("model returned invalid attention probabilities")
         if bool((raw.masked_select(~visible[None]) != 0).any()):
             raise ValueError("model attention exposes future text keys")
-        mass = raw.sum(dim=-1)
-        if bool((mass <= 0).any()):
-            raise ValueError("prediction query has no text attention mass")
-        return ExtractedAttention(self.tokens, raw / mass[..., None], lengths, contexts)
+        return ExtractedAttention(self.tokens, text_distribution(raw), lengths, contexts)

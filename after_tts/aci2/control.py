@@ -83,6 +83,8 @@ class Controller:
             state = torch.as_tensor(last_state, device=flat.device, dtype=torch.long).expand_as(
                 flat
             )
+            if not ((state >= 0) & (state < scores.shape[1])).all():
+                raise ValueError("Prompt terminal state outside visible text")
             chosen = scores.gather(1, state[:, None])
             if not torch.isfinite(chosen).all():
                 raise ValueError("Unreachable prompt terminal state")

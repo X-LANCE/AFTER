@@ -40,7 +40,8 @@ def decode(owner, request, layer, keys, rows, controlled, last):
             kernel.key_map = torch.nn.functional.pad(
                 kernel.key_map, (0, capacity - kernel.key_map.numel()), value=-1
             )
-    result = kernel(request, layer_index=layer)
+    with torch.cuda.device(request.query.device):
+        result = kernel(request, layer_index=layer)
     owner._batched_scores[layer] = kernel.layers[layer].frontier
     owner._batched_states[layer] = kernel.layers[layer].state
     return result

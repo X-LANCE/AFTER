@@ -109,7 +109,7 @@ class Capture:
         if coords is not None:
             for lag in range(3):
                 publish = publish_frames(n, lag)
-                anchors[:, lag] = coords[visible[publish, None] - 1, states[:, lag]]
+                anchors[:, lag] = coords[visible[publish, None], states[:, lag]]
         ends = torch.arange(1, n + 1, dtype=torch.float64) * self.profile["frame_seconds"]
         ends[-1] = duration
         if n > 1 and ends[-2] >= duration:

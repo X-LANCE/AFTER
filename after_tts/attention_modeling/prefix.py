@@ -2,6 +2,7 @@
 
 import torch
 
+from .gmm import text_distribution
 from .hmm import viterbi_step
 
 
@@ -36,14 +37,10 @@ class Tracker:
 
     @torch.no_grad()
     def update(self, row):
-        if (
-            row.ndim != 2
-            or row.shape[0] != len(self.indices)
-            or not bool(torch.isfinite(row).all() and (row >= 0).all() and (row.sum(-1) > 0).all())
-        ):
-            raise ValueError("Expected finite attention [selected_head, visible_key]")
+        if row.ndim != 2 or row.shape[0] != len(self.indices):
+            raise ValueError("Expected attention [selected_head, visible_key]")
+        a = text_distribution(row)
         log_q = self.hmm.model.log_probabilities(row.shape[-1], head_indices=self.indices).float()
-        a = row.float() / row.float().sum(-1, keepdim=True)
         self.scores, ptr = advance(self.scores, reverse_kl(a, log_q), self.transitions)
         self.history.append(ptr)
         return self.scores.argmax(-1)

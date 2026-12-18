@@ -30,7 +30,8 @@ def prefix_coordinates(tokens, visible, language, profile, *, absolute=False):
     decode = codecs.getincrementaldecoder("utf-8")()
     alphabet = byte_decoder()
     text, owners = "", []
-    bounds, coordinates = [], []
+    # Index by visible key count. The first prediction may see only the prompt.
+    bounds, coordinates = [0], [torch.tensor([1.5])]
     for i, token in enumerate(tokens):
         ended = token == "<tts_eos>"
         data = b"" if ended else bytes(alphabet[c] for c in token)
@@ -47,7 +48,7 @@ def prefix_coordinates(tokens, visible, language, profile, *, absolute=False):
             coordinates.append(states_to_anchors(torch.arange(i + 1), owner))
         else:
             coordinates.append(torch.full((i + 1,), 1.5))
-    limits = torch.tensor(bounds, dtype=torch.float32)[visible - 1]
+    limits = torch.tensor(bounds, dtype=torch.float32)[visible]
     if absolute:
         return limits, None
     return limits, torch.nn.utils.rnn.pad_sequence(coordinates, batch_first=True)
@@ -89,8 +90,8 @@ def features(extract, cp, waveform, rate, text, language):
         )
         if coords is not None:
             publish = publish_frames(n, cp.net.lookahead)
-            x["anchor"] = coords[visible[:, None] - 1, causal]
-            x["residual"] = coords[visible[publish, None] - 1, delayed]
+            x["anchor"] = coords[visible[:, None], causal]
+            x["residual"] = coords[visible[publish, None], delayed]
             return x
         owner = ownership(text, result.tokens, x["units"], cp.profile)
         x.update(
