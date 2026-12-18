@@ -49,7 +49,12 @@ def main():
     parser.add_argument("--epochs", type=int)
     parser.add_argument("--validation", type=Path)
     parser.add_argument("--capture", type=Path, help="Generated speech feature archive")
+    parser.add_argument(
+        "--save-features", action="store_true", help="Save generated features with speak"
+    )
     args = parser.parse_args()
+    if args.save_features and (args.action != "speak" or args.aci2 or args.efficient):
+        parser.error("--save-features requires speak without --aci2 or --efficient")
     if args.capture and args.action != "features":
         parser.error("--capture requires features")
     if args.validation and args.action != "train":
@@ -158,6 +163,7 @@ def main():
         return
     if args.action == "speak":
         args.out.mkdir(parents=True, exist_ok=True)
+        samples = []
         for i, item in enumerate(rows(args.input)):
             if args.seed is not None:
                 item["seed"] = args.seed
@@ -167,12 +173,19 @@ def main():
                 language=item["language"],
                 seed=item.get("seed", 42),
                 aci2=args.aci2,
+                capture_features=args.save_features,
                 efficient=args.efficient,
                 strength=args.strength,
                 tau=args.tau,
                 evaluation=args.evaluation,
             )
             result.save(args.out / f"{i:06}.wav")
+            if args.save_features:
+                samples.append((str(item.get("id", f"{i:06}")), result.features))
+        if samples:
+            from .runtime.capture import save_batch
+
+            save_batch(args.out / "features.npz", samples)
         return
     data = []
     if args.action == "features":

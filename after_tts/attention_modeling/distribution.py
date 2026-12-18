@@ -1,7 +1,9 @@
 import json
 from pathlib import Path
 
-from .gmm import GaussianMixtureParameters
+import torch
+
+from .gmm import GaussianMixtureParameters, text_distribution
 from .hmm import forward_backward, viterbi_path
 from .transitions import resolve_transition_probabilities
 
@@ -32,7 +34,13 @@ class GMMHMM:
         return head_indices(self.layout, heads)
 
     def emissions(self, attention, *, visible=None):
-        return self.model.emissions(attention, objective="reverse_kl", visible_key_lengths=visible)
+        """Score attention weights conditioned on the visible text at each frame."""
+        if visible is not None:
+            keys = torch.arange(attention.shape[-1], device=attention.device)
+            attention = attention.masked_fill(keys >= visible.to(attention.device)[:, None], 0)
+        return self.model.emissions(
+            text_distribution(attention), objective="reverse_kl", visible_key_lengths=visible
+        )
 
     def viterbi(self, emissions, *, last_state="argmax"):
         return viterbi_path(

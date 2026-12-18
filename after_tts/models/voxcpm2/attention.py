@@ -158,6 +158,10 @@ def observe_generation(model, executor, *, prompt):
             layout.prompt_text.start if layout.prompt_text else layout.target_text.start,
             layout.target_text.stop,
         )
+        if executor.capture is not None:
+            ids = text[0, layout.target_text.start : layout.target_text.stop - 1].tolist()
+            tokens = model.text_tokenizer.tokenizer.convert_ids_to_tokens(ids)
+            executor.capture.begin(prompt.text, tokens + ["<audio_start>"], len(layout.prompt_text))
         executor.reset()
         last_state = len(layout.prompt_text) - 1 if layout.prompt_text else None
 
@@ -173,9 +177,12 @@ def observe_generation(model, executor, *, prompt):
             prompt_queries=layout.prompt_queries,
             last_state=last_state,
         ):
-            yield from original_inference(
+            for result in original_inference(
                 text, text_mask, feature, feature_mask, *args, max_len=max_len, **kwargs
-            )
+            ):
+                if executor.capture is not None:
+                    executor.capture.frames = range(len(result[1]))
+                yield result
 
     model._inference = types.MethodType(inference, model)
     try:

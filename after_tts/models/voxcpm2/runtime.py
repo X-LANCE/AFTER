@@ -1,24 +1,27 @@
+from functools import cached_property, partial
+
 import torch
 
 from after_tts.models.base import Runtime
 
 
 class VoxCPMRuntime(Runtime):
-    def load(self, weights, inference, device):
+    @cached_property
+    def model(self):
         from .weights import load_model
 
-        self.model = load_model(
-            weights.base,
-            device=device,
-            dtype=self.dtype,
-        )
+        return load_model(self.weights.base, device=self.device, dtype=self.dtype)
 
-    def synthesize(self, task, executor):
+    def extractor(self):
+        from .extraction import extract_attention
+
+        return partial(extract_attention, self.model)
+
+    def synthesize(self, task, executor, generation):
         from after_tts.models.voxcpm2.attention import observe_generation
 
         from .prompt import ContinuationPrompt
 
-        generation = dict(self.inference["generation"])
         prompt = ContinuationPrompt(self.model, task, track=executor.controller is not None)
         generation.pop("precision")
         context = observe_generation(

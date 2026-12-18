@@ -7,6 +7,15 @@ from torch import nn
 from torch.nn import functional as F
 
 
+def text_distribution(attention):
+    """Condition each row on visible text before applying the scoring floor."""
+    values = attention.float()
+    mass = values.sum(-1, keepdim=True)
+    if not (torch.isfinite(mass).all() and (values >= 0).all() and (mass > 0).all()):
+        raise ValueError("Expected nonnegative attention with finite positive text mass")
+    return values / mass
+
+
 def _inverse_softplus(value: torch.Tensor) -> torch.Tensor:
     return value + torch.log(-torch.expm1(-value))
 
@@ -270,63 +279,35 @@ class GaussianMixtureParameters(nn.Module):
     ) -> torch.Tensor:
         """Return negative-KL HMM emission scores [head, speech_step, state]."""
 
-        if visible_key_lengths is not None:
-            if visible_key_lengths.shape != (attention.shape[1],):
-                raise ValueError("visible_key_lengths must have shape [speech_step]")
-            visible = visible_key_lengths.to(device=attention.device, dtype=torch.long)
-            key_len = attention.shape[-1]
-            if bool((visible < 1).any()) or bool((visible > key_len).any()):
-                raise ValueError("visible key lengths must be within [1, key]")
-            if bool((visible[1:] < visible[:-1]).any()):
-                raise ValueError("visible key lengths must be non-decreasing")
-            result = torch.full(
-                (attention.shape[0], attention.shape[1], key_len),
-                -torch.inf,
-                dtype=torch.float32,
-                device=attention.device,
-            )
-            for support_tensor in visible.unique(sorted=True):
-                support_len = int(support_tensor)
-                rows = torch.nonzero(visible == support_len, as_tuple=False).squeeze(-1)
-                subset = attention.index_select(1, rows)[..., :support_len]
-                normalized = self.normalized_attention(subset, floor)
-                log_attention = normalized.log()
-                log_q = self.log_probabilities(
-                    key_len,
-                    support_len=support_len,
-                )[:, :support_len]
-                if objective == "reverse_kl":
-                    q = log_q.exp()
-                    values = torch.einsum("htj,hsj->hst", q, log_attention)
-                    values -= (q * log_q).sum(dim=-1)[:, None, :]
-                elif objective == "hellinger":
-                    values = (
-                        torch.einsum(
-                            "hsj,htj->hst",
-                            normalized.sqrt(),
-                            (0.5 * log_q).exp(),
-                        )
-                        - 1.0
-                    )
-                else:
-                    raise ValueError("objective must be 'reverse_kl' or 'hellinger'")
-                for local_row, source_row in enumerate(rows.tolist()):
-                    result[:, source_row, :support_len] = values[:, local_row]
-            return result
+        key_len = attention.shape[-1]
 
-        normalized = self.normalized_attention(attention, floor)
-        log_attention = normalized.log()
-        log_q = self.log_probabilities(normalized.shape[-1])
+        def score(rows):
+            support = rows.shape[-1]
+            normalized = self.normalized_attention(rows, floor)
+            log_q = self.log_probabilities(key_len, support_len=support)[:, :support]
+            if objective == "reverse_kl":
+                q = log_q.exp()
+                cross = torch.einsum("htj,hsj->hst", q, normalized.log())
+                return cross - (q * log_q).sum(dim=-1)[:, None, :]
+            if objective == "hellinger":
+                return torch.einsum("hsj,htj->hst", normalized.sqrt(), (0.5 * log_q).exp()) - 1.0
+            raise ValueError("objective must be 'reverse_kl' or 'hellinger'")
 
-        if objective == "reverse_kl":
-            q = log_q.exp()
-            q_log_a = torch.einsum("htj,hsj->hst", q, log_attention)
-            q_log_q = (q * log_q).sum(dim=-1)[:, None, :]
-            return q_log_a - q_log_q
-        if objective == "hellinger":
-            # -H^2(a, q) = sum_j sqrt(a_j q_j) - 1.
-            return torch.einsum("hsj,htj->hst", normalized.sqrt(), (0.5 * log_q).exp()) - 1.0
-        raise ValueError("objective must be 'reverse_kl' or 'hellinger'")
+        if visible_key_lengths is None:
+            return score(attention)
+        if visible_key_lengths.shape != (attention.shape[1],):
+            raise ValueError("visible_key_lengths must have shape [speech_step]")
+        visible = visible_key_lengths.to(device=attention.device, dtype=torch.long)
+        if bool((visible < 1).any()) or bool((visible > key_len).any()):
+            raise ValueError("visible key lengths must be within [1, key]")
+        if bool((visible[1:] < visible[:-1]).any()):
+            raise ValueError("visible key lengths must be non-decreasing")
+        result = torch.full_like(attention, -torch.inf, dtype=torch.float32)
+        for size in visible.unique_consecutive():
+            support = int(size)
+            rows = torch.nonzero(visible == size, as_tuple=False).squeeze(-1)
+            result[:, rows, :support] = score(attention.index_select(1, rows)[..., :support])
+        return result
 
     def export(self):
         stationary = self.stationary_parameters

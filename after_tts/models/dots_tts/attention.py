@@ -11,7 +11,7 @@ import torch
 from after_tts.aci2.attention import AttentionRequest
 
 
-def text_spans(tokenizer, schedule, *, prompt_text: str, text: str):
+def text_spans(tokenizer, schedule, *, prompt_text: str, text: str, capture=None):
     """Locate prompt/target text starts and the audio boundary in the fulltext schedule."""
     from dots_tts.utils.tokenizer import AUDIO_GEN_SPAN_TOKEN, require_token_id
 
@@ -35,6 +35,13 @@ def text_spans(tokenizer, schedule, *, prompt_text: str, text: str):
     start = matches[0] + target_offset
     if start >= first_audio:
         raise ValueError("target text must precede audio spans")
+    if capture is not None:
+        tokens = tokenizer.convert_ids_to_tokens(text_ids[target_offset:])
+        # A byte-pair token at the join can contain the end of the prompt.
+        overlap = prompt_text[offsets[target_offset][0] :]
+        tokens[0] = tokens[0][len(overlap.encode()) :]
+        tokens += ["<tts_eos>"] * (first_audio - start - len(tokens))
+        capture.begin(text, tokens, target_offset)
     return matches[0], start, first_audio
 
 
@@ -161,6 +168,7 @@ def install_online_attention(model, executor, *, prompt_start, text_start, text_
     schedule = None
     position = 0
     placeholders = set()
+    drop_prompt = False
     stopped = False
     originals = {
         name: getattr(model, name)
@@ -173,11 +181,12 @@ def install_online_attention(model, executor, *, prompt_start, text_start, text_
     }
 
     def prefill(generation_schedule, **kwargs):
-        nonlocal selection, schedule, position, placeholders, controlled, terminal
+        nonlocal selection, schedule, position, placeholders, controlled, terminal, drop_prompt
         schedule = generation_schedule
         placeholders = kwargs["audio_placeholder_ids"]
         prompt = kwargs["prompt_patches"]
         count = 0 if prompt is None else prompt.shape[1]
+        drop_prompt = count > 0
         if count:
             selection = audio_prediction_queries(kwargs["span_positions"][: count + 1].tolist())
             controlled = ()
@@ -198,7 +207,12 @@ def install_online_attention(model, executor, *, prompt_start, text_start, text_
         return stopped
 
     def consume_audio(*args, **kwargs):
-        nonlocal selection, position
+        nonlocal selection, position, drop_prompt
+        # The SDK discards the first regenerated prompt patch.
+        if drop_prompt:
+            drop_prompt = False
+        elif executor.capture is not None:
+            executor.capture.commit()
         following = model._next_token_is_audio_span(
             schedule, position=position, audio_placeholder_ids=placeholders
         )

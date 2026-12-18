@@ -16,6 +16,7 @@ class QwenPromptBundle:
     ref_code: torch.Tensor | None
     prompt_text_start: int | None = None
     prompt_audio_start: int | None = None
+    target_ids: torch.Tensor | None = None
 
     def control_coordinates(self):
         start, queries, last_state = self.text_start, range(0), None
@@ -130,6 +131,7 @@ def build_voice_clone_prompt(
         text_start=int(text_start),
         text_end=int(text_end),
         ref_code=ref_code,
+        target_ids=input_id[0, 3:-5],
         prompt_text_start=int(prefix.shape[1]),
         prompt_audio_start=int(text_end if non_streaming_mode else prefix.shape[1]),
     )

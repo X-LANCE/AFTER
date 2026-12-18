@@ -50,16 +50,14 @@ class CompactReference:
         radius = min(support, math.ceil(span.max().item()) + 1)
         self.width = min(2 * radius + 1, support)
         self.starts = (floor.long() - radius).clamp(0, support - self.width)
-        self.offset = torch.arange(self.width, device=device)
-        pos = self.starts[:, :, None] + self.offset
+        pos = self.starts[:, :, None] + torch.arange(self.width, device=device)
         delta = pos - mu[:, :, None]
         moving_logit = (
             -0.5 * (delta / torch.where(delta < 0, left[:, :, None], right[:, :, None])).square()
         )
         self.moving = (moving_logit.log_softmax(-1).exp() * weights[:, :1, None]).float()
-        self.head = torch.arange(heads.numel(), device=device)
-        self.keys = torch.arange(support, device=device)
-        stationary_in_band = self.stationary[self.head[:, None, None], pos]
+        head = torch.arange(heads.numel(), device=device)
+        stationary_in_band = self.stationary[head[:, None, None], pos]
         combined = stationary_in_band + self.moving
         # Outside the moving band, mixture entropy is exactly the sink entropy.
         fixed_sum = torch.special.xlogy(self.stationary, self.stationary).sum(-1)

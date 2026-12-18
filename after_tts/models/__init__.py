@@ -15,7 +15,7 @@ _FAMILIES = {
 }
 
 
-def adapter_for(family, repo, *, extract=False):
+def adapter_for(family, repo):
     name, packages = _FAMILIES[family]
     for module, folder in packages.items():
         root = repo / "third_party" / folder
@@ -25,6 +25,4 @@ def adapter_for(family, repo, *, extract=False):
         expected = root / module / "__init__.py"
         if not spec or not spec.origin or Path(spec.origin).resolve() != expected.resolve():
             raise ImportError(f"Initialize the pinned submodule for {module} under {root}")
-    if extract:
-        return import_module(f".{family}.extraction", __name__).load_extractor
     return getattr(import_module(f".{family}.runtime", __name__), name)

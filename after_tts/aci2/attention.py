@@ -184,7 +184,10 @@ class AttentionEvent:
 
 
 class AttentionExecutor:
-    def __init__(self, backend, controller: "Controller | None" = None, *, observe=None):
+    def __init__(
+        self, backend, controller: "Controller | None" = None, *, observe=None, capture=None
+    ):
+        self.capture = capture
         self.observe = observe
         self.backend = backend
         self.controller = controller
@@ -264,6 +267,14 @@ class AttentionExecutor:
                     )[:, 0]
                     for q, v in zip(local.queries, visible, strict=True)
                 ]
+            if self.capture is not None:
+                endpoint, path = controller.track_rows(layer_index, observations, last_state)
+                # Adapters place one prediction after any prompt rows.
+                if controlled_rows[-1]:
+                    self.capture.record(
+                        layer_index, endpoint, path[-1], result["output"][0, heads, queries[-1]]
+                    )
+                return result
             controls = controller.control_rows_with_bias(
                 layer_index=layer_index,
                 controlled=controlled_rows.tolist(),

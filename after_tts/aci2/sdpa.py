@@ -5,7 +5,7 @@ from torch.nn import functional as F
 
 
 class SDPABackend:
-    """Native attention for unconstrained synthesis and dots.tts feature extraction."""
+    """Native attention for unconstrained synthesis and feature extraction."""
 
     def __call__(self, r):
         r.validate()

@@ -35,22 +35,13 @@ aci2:
   tau: 0.01
 calibration:
   online-0:
-    sha256: fd6c4bd9cacbdf030a24a7eb85ca2577e6cad623f46acdc5464398deea211d11
+    sha256: 0ea05726e004488f91c1ef486c15bc5cc5dd8eba7a1bfef9b0d9853a00e1a410
   online-1:
-    sha256: 6468586c19226e55d48d547c1faf057519625c5a491ad14bd6930f63bf886a2d
+    sha256: 2f613636e59b64c7a9f44425dee3716646b4ff7bb91fd699828b9599c532c98c
   online-2:
-    sha256: 8cf683ae6ee8020ceb382e5fe5a227af08ac88e2805b5fbd377732def7c8da93
+    sha256: ea3d3400af131e7dbdb6656f5db9b3bc7fc2525571f635bbf6b30cce16e24486
   offline:
-    sha256: f2c5667b313cae49ced174f6f13982c9ac2f946a0b0f2e5043f414886499da7b
+    sha256: 7d249f414c84b10ed1aff56b30c3dfa0a552ed7367b28ea6bfde5feeeee2eb47
   absolute:
     sha256: fd5330c6b1fa61ecfb5a6f34c7565d007c8d70002ff594d353d63586930ceaaa
-calibration_heads:
-- - 6
-  - 13
-- - 6
-  - 14
-- - 7
-  - 1
-- - 7
-  - 2
 frame_seconds: 0.08

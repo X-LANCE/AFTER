@@ -23,24 +23,25 @@ grep "  weights.zip$" SHA256SUMS | sha256sum -c -
 unzip weights.zip
 python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install '.[test]' torch==2.8.0 torchaudio==2.8.0 transformers==4.57.3 accelerate==1.12.0 einops librosa onnxruntime safetensors sox
-python -m after_tts check --model Qwen/Qwen3-TTS-12Hz-1.7B-Base
-python -m pytest -q tests
+python -m pip install . torch==2.8.0 torchaudio==2.8.0 transformers==4.57.3 accelerate==1.12.0 einops librosa onnxruntime safetensors sox
+export MODEL_ID=Qwen/Qwen3-TTS-12Hz-1.7B-Base
+python -m after_tts check --model "$MODEL_ID"
 ```
 
-This example uses Qwen. Choose a CUDA-enabled PyTorch build appropriate for
-your system. For a CPU smoke test of Qwen, pass `device="cpu"` or `--device cpu`.
-The reference path needs no FlashAttention installation. Review the upstream
+The shell examples use `$MODEL_ID` from this setup. For other SDKs, see
+[Other families](#other-families). Choose a CUDA-enabled PyTorch build for
+your system. The reference path needs no FlashAttention installation. Review the upstream
 terms before fetching model weights. To prepare for disconnected use, download
 the complete pinned snapshot once.
 
 ```python
+import os
 from after_tts import TTS
 from huggingface_hub import snapshot_download
 
-model_id = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
-model = TTS.from_pretrained(model_id)
-snapshot_download(model_id, revision=model.record["revision"], local_dir="base")
+model_id = os.environ["MODEL_ID"]
+model = TTS.from_pretrained(model_id, base="base")
+snapshot_download(model.record.get("repo", model_id), revision=model.record["revision"], local_dir="base")
 ```
 
 ### Alignment Calibration
@@ -50,9 +51,8 @@ Teacher forcing uses the recording as acoustic input. It needs no separate
 voice prompt or synthesis step.
 
 ```python
-from after_tts import TTS, Calibration
+from after_tts import Calibration
 
-model = TTS.from_pretrained("Qwen/Qwen3-TTS-12Hz-1.7B-Base", base="base")
 text = "Hello, how are you?"
 recorded = model.align(text=text, audio="recording.wav")
 for unit, ((start, _), (end, _)) in zip(recorded["units"], recorded["boundaries"]):
@@ -75,9 +75,8 @@ Alignment Calibration requires the complete transcript. For plain YAML use
 ### Synthesize speech
 
 ```python
-from after_tts import TTS, VoicePrompt
+from after_tts import VoicePrompt
 
-model = TTS.from_pretrained("Qwen/Qwen3-TTS-12Hz-1.7B-Base", base="base")
 prompt = VoicePrompt(audio="prompt.wav", text="The sun came out this morning.")
 text = "Hello, how are you?"
 original = model.generate(text, prompt=prompt)
@@ -98,9 +97,9 @@ beside this file. The seed defaults to 42.
 ```
 
 ```sh
-python -m after_tts speak --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --base base --input requests.jsonl --out original
-python -m after_tts speak --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --base base --input requests.jsonl --out controlled --aci2
-python -m after_tts speak --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --base base --input requests.jsonl --out fused --aci2 --efficient
+python -m after_tts speak --model "$MODEL_ID" --base base --input requests.jsonl --out original
+python -m after_tts speak --model "$MODEL_ID" --base base --input requests.jsonl --out controlled --aci2
+python -m after_tts speak --model "$MODEL_ID" --base base --input requests.jsonl --out fused --aci2 --efficient
 ```
 
 WAVs are numbered from 000000.
@@ -108,13 +107,37 @@ Use a fresh directory per trial. The CLI runs from the checkout. In Python
 set `repo_root` to the checkout and `bundle` to the extracted weights directory
 when working elsewhere. Omitting `base` enables the pinned Hub download.
 
+### Capture generation features
+
+To align generated speech, save the attention features from the original
+decoding pass. You can then compare calibration settings without running
+the speech model again.
+
+```python
+from after_tts import Calibration
+from after_tts.evaluation import replay_free
+
+result = model.generate(text, prompt=prompt, capture_features=True)
+result.save("demo.wav")
+result.features.save("demo.npz")  # also writes demo.jsonl
+
+_, alignment = next(replay_free(model, "demo.jsonl", "demo.npz", Calibration.online(1)))
+```
+
+Capture supports one segment per request with eager, unconstrained decoding.
+Leave `aci2` and `efficient` off. For a batch, add `--save-features` to
+`speak`. The output directory includes `features.npz` and `features.jsonl`
+alongside the WAVs. Supply a unique `id` per request or use the default
+numbered IDs. The manifest contains the text used for alignment. Add
+reference spans to it before using the features for training.
+
 ### Other families
 
 Start with Python 3.10 and install this project in a separate environment.
 Use the SDK requirements at the pinned commit with these version constraints.
 
 * VoxCPM2 uses torch and torchaudio 2.8.0. Install dependencies with
-  `python -m pip install . ./third_party/VoxCPM torch==2.8.0 torchaudio==2.8.0`.
+  `python -m pip install . ./third_party/VoxCPM torch==2.8.0 torchaudio==2.8.0 transformers==4.57.3`.
 * dots.tts synthesis requires an indexed CUDA device such as `cuda:0`. Install with `python -m pip install . ./third_party/dots.tts torch==2.8.0 torchaudio==2.8.0 transformers==4.57.3 numpy==2.2.6 importlib-resources==7.1.0 'langcodes[data]==3.5.1' lingua-language-detector==2.1.1 pynini==2.1.7 safetensors==0.8.0 torchdiffeq==0.2.5 WeTextProcessing==1.2.0`.
 * CosyVoice3 accepts recordings up to 30 seconds for alignment and feature
   extraction. It needs the nested Matcha-TTS checkout. Use torch and torchaudio
@@ -136,15 +159,8 @@ or `--model`. Set `input_mode` or `--input-mode` to `fulltext` (default) or
 `streaming`.
 
 ```sh
-python -m after_tts check --model Qwen/Qwen3-TTS-12Hz-0.6B-Base --input-mode streaming
-python -m after_tts check --model Fun-CosyVoice3-0.5B-2512
-python -m after_tts check --model Fun-CosyVoice3-0.5B-2512_RL
+python -m after_tts check --model "$MODEL_ID" --input-mode streaming
 ```
-
-For Qwen3-TTS 1.7B full-text and CosyVoice3 Base streaming, ACI 2 uses
-equal stay and advance probabilities. For Alignment Calibration, both Qwen3-TTS
-streaming models and both CosyVoice3 full-text models use equal probabilities. All other
-configurations use fitted transitions.
 
 The checkout’s `configs/` directory takes precedence over the wheel’s
 presets. Edit model settings in `configs/models`, training recipes in
@@ -152,48 +168,47 @@ presets. Edit model settings in `configs/models`, training recipes in
 also stores SHA-256 digests for the HMM and calibrators in `weights.zip`.
 You can change inference settings without downloading weights again.
 
-Head pairs in YAML are one-based `[layer, head]`. Tensor
-indices are zero-based in layer-major order. Keep `calibration_heads` in
-the specified order. All five readouts use the same head order within a profile.
-Each Qwen3-TTS checkpoint uses the same four calibration heads in the same
-order in both input modes.
-Both dots.tts checkpoints use 16 ACI 2 heads and strength 0.99.
-
-Unconstrained decoding and ACI 2 use eager attention by default. The
-Qwen3-TTS subtalker uses SDPA.
+Head pairs in YAML are one-based `[layer, head]`. Tensor indices are zero-based
+in layer-major order. All five calibrators use the first four ACI 2 heads
+in the listed order. Unconstrained decoding and ACI 2 default to eager
+attention in the main decoder.
 
 ### Efficient inference
 
 `efficient=True` or `--efficient` selects native SDPA for unconstrained decoding or dense prefill followed by
-split-K Triton control on selected layers for ACI 2. It supports only full text on
-Qwen3-TTS 1.7B Base, VoxCPM2, dots.tts Base and SOAR, and CosyVoice3 Base.
+split-K Triton control on selected layers for ACI 2. Use a full-text preset with
+`efficient: true` in [configs/models](../configs/models).
 It requires CUDA, one sequence, fixed text keys and an append-only KV cache up to
 65536 positions. Fused decode requires 0 < strength < 1 and raises if no
 decode kernel ran. Use a Triton version compatible with the PyTorch build.
 
 ### Standalone algorithms
 
-The following example needs no model SDK or calibration weights.
+Use the model preset and its HMM without loading a model SDK or calibration weights.
 
 ```python
+from pathlib import Path
+
 import torch
+import yaml
 from after_tts.attention_modeling import GMMHMM
 from after_tts.aci2 import Controller
 
-hmm = GMMHMM.load("weights/qwen-fulltext/hmm.json")
-heads = [[4, 1], [4, 2]]
+preset = yaml.safe_load(Path("configs/models/qwen-fulltext.yaml").read_text())
+hmm = GMMHMM.load(Path("weights") / preset["name"] / "hmm.json")
+heads = preset["aci2"]["heads"][:2]
 tracker = hmm.tracker(heads=heads)
-for length in (1, 2, 3):
-    endpoints = tracker.update(torch.ones(2, length))
-previous = tracker.traceback(1)
-controller = Controller(hmm, heads=heads, strength=0.99, tau=0.01)
 rows = torch.rand(hmm.model.num_heads, 4, 3)
+for row in rows[hmm.indices(heads)].unbind(1):
+    endpoints = tracker.update(row)
+previous = tracker.traceback(1)
+controller = Controller(hmm, **preset["aci2"])
 emissions = hmm.emissions(rows)
 path, scores = hmm.viterbi(emissions)
 posterior = hmm.forward_backward(emissions).posterior
 ```
 
-Use one tracker or controller per request. The controller accepts selected
+Use a streaming preset for a growing text prefix. Create one tracker or controller per request. The controller accepts selected
 logits through `control_rows_with_bias`. Supply a zero-based layer index and
 rows of shape `[selected heads, visible keys]` in that layer’s configured head order.
 It returns a list of logit bias tensors in the supplied query order.
@@ -210,13 +225,13 @@ named after the model's family field. Fitting uses the model's input layout,
 reverse KL, row means and per-head updates. The local trainer holds the extracted examples in memory.
 
 ```sh
-python -m after_tts extract --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --base base --input recordings.jsonl --out attention.pt
-python -m after_tts fit --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --input attention.pt --out fit.json --device cpu
-python -m after_tts speak --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --base base --input requests.jsonl --out refit --aci2 --hmm fit.json
+python -m after_tts extract --model "$MODEL_ID" --base base --input recordings.jsonl --out attention.pt
+python -m after_tts fit --model "$MODEL_ID" --input attention.pt --out fit.json --device cpu
+python -m after_tts speak --model "$MODEL_ID" --base base --input requests.jsonl --out refit --aci2 --hmm fit.json
 ```
 
 Use `--iterations 1` for a smoke test. A refitted HMM applies to one model
-and input mode. Use the original HMM with the supplied calibrators.
+and input mode. Use the matching HMM from `weights.zip` with the supplied calibrators.
 
 ### Train an alignment calibrator
 
@@ -228,11 +243,8 @@ four-head mean. All differences start at zero. Online inputs use the
 current Viterbi positions. The residual uses the positions confirmed after
 the selected lookahead. Offline readout uses the full Viterbi path.
 
-Text input mode and readout latency are independent. For example, load
-Qwen3-TTS 1.7B Base with `input_mode="streaming"` and pass
-`calibration=Calibration.online(2)` to `align` for two frames of lookahead.
-On recordings, this configuration limits online predictions to the text
-visible when each boundary is read out.
+Text input mode and readout latency are independent. For example,
+`Calibration.online(lookahead=2)` waits two speech frames in either input mode.
 
 The two-layer LSTM has 232 units online and 137 units per direction offline.
 A two-layer MLP predicts a correction to the mean anchor. The absolute
@@ -240,29 +252,27 @@ baseline (`Calibration.absolute()`) uses 232 units, zero lookahead and no
 anchors. Each calibrator has fewer than one million parameters.
 
 ```sh
-python -m after_tts align --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --base base --calibration online --lookahead 0 --uncalibrated --input recordings.jsonl --out viterbi.jsonl
-python -m after_tts features --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --base base --calibration online --lookahead 1 --input labeled.jsonl --out features.pt
-python -m after_tts train --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --calibration online --lookahead 1 --input features.pt --out local.pt --device cuda:0
-python -m after_tts align --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --base base --calibration online --lookahead 1 --checkpoint local.pt --input recordings.jsonl --out local.jsonl
+python -m after_tts align --model "$MODEL_ID" --base base --calibration online --lookahead 0 --uncalibrated --input recordings.jsonl --out viterbi.jsonl
 ```
 
 Each predicted unit has a start and end event. Each event contains the
 estimated time and the time it could be published, in seconds. Missing tail
-crossings are finalized at the true end of the recording. The uncalibrated
-baseline uses the four-head Viterbi mean. For training add spans, one ordered
-[start, end] pair in seconds per unit returned by
-`after_tts.calibration.units.output_units(text, language)`.
-Train once from random initialization on a mixture of real and generated
-examples. For recorded speech, `features` reads audio as above. For generated
-speech, supply the original decoding features with `--capture generated.npz`
-and a JSONL file containing `id`, `language`, `text` and `spans` per utterance.
-The archive contains the scalar profile name (`profile`), four flat head
-indices (`heads`), ordered string `ids`, cumulative frame `offsets` starting at
-zero, utterance-relative frame `ends` in seconds, and pre-projection weighted
-values (`context`, frames × 4 × head dimension). Relative readouts also need
-`anchors` (frames × 4 paths × 4 heads), in text coordinates for lookaheads
-0, 1, 2 and offline, in that order. Concatenate the two feature lists before
-training. Keep training and validation separate.
+crossings are finalized at the end of the recording. The uncalibrated
+baseline uses the four-head Viterbi mean.
+
+Train from scratch on a mixture of recordings and generated speech. Add
+`spans` to each manifest row, with one `[start, end]` pair in seconds per
+unit returned by `after_tts.calibration.units.output_units(text, language)`.
+Save the labeled recording manifest as `labeled.jsonl`. For generated speech,
+add the labels to `demo.jsonl` from [feature capture](#capture-generation-features)
+without reordering its rows.
+
+```sh
+python -m after_tts features --model "$MODEL_ID" --base base --calibration online --lookahead 1 --input labeled.jsonl --out features.pt
+python -m after_tts features --model "$MODEL_ID" --calibration online --lookahead 1 --capture demo.npz --input demo.jsonl --out generated.pt
+```
+
+Combine the two feature lists for the same model, input mode and readout.
 
 ```python
 import torch
@@ -271,9 +281,13 @@ free = torch.load("generated.pt", weights_only=True)
 torch.save(real + free, "train.pt")
 ```
 
-Use
-disjoint speakers for training, validation and testing, including prompt
-speakers. The reference split uses 31,767 recordings and 1,280 generated
+```sh
+python -m after_tts train --model "$MODEL_ID" --calibration online --lookahead 1 --input train.pt --out local.pt --device cuda:0
+python -m after_tts align --model "$MODEL_ID" --base base --calibration online --lookahead 1 --checkpoint local.pt --input recordings.jsonl --out local.jsonl
+```
+
+Keep speakers disjoint across training, validation and test sets, including
+prompt speakers. The reference split uses 31,767 recordings and 1,280 generated
 examples for training, then 1,920 and 192 respectively for validation.
 Use `--validation dev.pt` with features extracted separately in the same
 mode to save the epoch with the best mean of the two domain L1 losses.
@@ -338,7 +352,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-manifest = Path("alignment-test/free/qwen-fulltext/en.jsonl")
+manifest = Path("alignment-test/free") / model.profile / "en.jsonl"
 row = json.loads(manifest.read_text().splitlines()[0])
 path = manifest.parent / row["audio"]
 assert hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"]
@@ -350,17 +364,18 @@ assert hashlib.sha256(original.astype("<f4").tobytes()).hexdigest() == row["pcm_
 
 ### Evaluate Alignment Calibration
 
-Run `align` on each language separately. Use CUDA for reference feature
-extraction. CPU replay uses saved features and does not reproduce the
-acoustic encoder's device-specific numerical behavior.
+Run `align` on each language separately. Use CUDA for feature extraction.
+Saved features can be replayed on CPU.
 
 ```sh
-python -m after_tts align --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --base base --input test.jsonl --out offline.jsonl
+python -m after_tts align --model "$MODEL_ID" --base base --input test.jsonl --out offline.jsonl
 ```
 
-The paper averages four full-text systems (Qwen3-TTS 1.7B Base, CosyVoice3
-Base, VoxCPM2 and dots.tts Base). Report the other seven configurations
-separately. Real uses one target recording per text.
+Use weights and evaluation data from the same release. The paper averages
+the four full-text profiles marked in the [evaluation preset](../configs/evaluation/alignment.yaml).
+Report the remaining profiles separately.
+
+Real uses one target recording per text.
 Compare the first and last predicted boundaries for each MFA word
 interval. In Mandarin, one word can span multiple characters. Free uses
 the same 1,672 texts with 64 held-out prompt speakers per language, one
@@ -385,14 +400,13 @@ For Free, replay the captured weighted values and four Viterbi tracks in
 the test bundle. This measures calibration on the original generation
 frames. Running `align` on a synthesized waveform would instead measure a
 second, teacher-forced pass. The test bundle contains no training examples.
-`generate` returns synthesized audio. Use `replay_free` for the captured test sequences.
 
 ```python
 from pathlib import Path
 from after_tts import Calibration, TTS
 from after_tts.evaluation import alignment_scores, replay_free, summarize
 
-model = TTS.from_pretrained("Qwen/Qwen3-TTS-12Hz-1.7B-Base", device="cpu")
+model = TTS.from_pretrained(model_id, device="cpu")
 root = Path("alignment-test/free") / model.profile
 pairs = replay_free(model, root / "en.jsonl", root / "en.npz", Calibration.online(2))
 print(summarize(error for row, pred in pairs for error in alignment_scores(row, pred)))

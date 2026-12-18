@@ -14,6 +14,7 @@ class PromptLayout:
 
 class ContinuationPrompt:
     def __init__(self, model, task, *, track):
+        self.text = task["text"]
         self.arguments = {
             "prompt_text": task["prompt_text"],
             "prompt_wav_path": str(task["prompt_audio"]),

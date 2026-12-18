@@ -5,11 +5,15 @@ from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 from threading import RLock
+from typing import TYPE_CHECKING
 
 import soundfile as sf
 import yaml
 
-from .config import Calibration, Weights
+from .config import Calibration, Weights, calibration_heads
+
+if TYPE_CHECKING:
+    from .runtime.capture import Features
 
 
 @dataclass(frozen=True)
@@ -22,6 +26,7 @@ class VoicePrompt:
 class Result:
     audio: object
     sample_rate: int
+    features: "Features | None" = None
 
     def save(self, path):
         sf.write(path, self.audio.numpy(), self.sample_rate)
@@ -112,28 +117,21 @@ class TTS:
             self._checkpoints[variant] = Checkpoint(path, self.record, self.hmm, variant)
 
     @cached_property
-    def adapter(self):
+    def _runtime(self):
         from .models import adapter_for
 
-        cfg = self.record
-        inference = {
-            "generation": cfg["generation"],
-            "text_layout": cfg["input_mode"],
-            "layout": self.hmm.layout,
-            "wetext": self.wetext,
-        }
-        return adapter_for(cfg["family"], self.repo)(self.weights, inference, device=self.device)
+        runtime = adapter_for(self.record["family"], self.repo)
+        return runtime(self.weights, self.record, device=self.device, wetext=self.wetext)
+
+    @cached_property
+    def adapter(self):
+        # Load generation components before entering seeded, request-local inference.
+        self._runtime.prepare_generation(self.hmm.layout)
+        return self._runtime
 
     @cached_property
     def extractor(self):
-        from .models import adapter_for
-
-        return adapter_for(self.record["family"], self.repo, extract=True)(
-            self.weights,
-            self.record,
-            device=self.device,
-            dtype=self.record.get("extraction_precision", "bfloat16"),
-        )
+        return self._runtime.extractor()
 
     def generate(
         self,
@@ -143,14 +141,23 @@ class TTS:
         language="en",
         seed=42,
         aci2=False,
+        capture_features=False,
         efficient=False,
         strength=None,
         tau=None,
         evaluation=None,
     ):
+        """Synthesize speech, optionally capturing features for calibration replay.
+
+        Capture requires a single segment and eager decoding without ACI 2 control.
+        """
         from .aci2 import Controller
         from .runtime.generation import run
 
+        if type(capture_features) is not bool:
+            raise TypeError("capture_features must be a boolean")
+        if capture_features and (aci2 or efficient):
+            raise ValueError("Feature capture requires aci2=False and efficient=False")
         if type(aci2) is not bool or type(efficient) is not bool:
             raise TypeError("aci2 and efficient must be booleans")
         if not aci2 and (strength is not None or tau is not None):
@@ -177,8 +184,14 @@ class TTS:
             )
         with self._lock:
             controller = None
-            if aci2:
+            capture = None
+            if aci2 or capture_features:
                 preset = self.record["aci2"]
+                if capture_features:
+                    from .runtime.capture import Capture
+
+                    preset = dict(preset, heads=calibration_heads(self.record), strength=0)
+                    capture = Capture(self.record, self.hmm.indices(preset["heads"]), language)
                 controller = Controller(
                     self.hmm,
                     heads=preset["heads"],
@@ -188,7 +201,16 @@ class TTS:
                 if efficient and not 0 < controller.config.strength < 1:
                     raise ValueError("Fused decode requires 0 < strength < 1")
                 controller.efficient = efficient
-            return Result(*run(self.adapter, task, controller, efficient=efficient, length=length))
+            return Result(
+                *run(
+                    self.adapter,
+                    task,
+                    controller,
+                    efficient=efficient,
+                    length=length,
+                    capture=capture,
+                )
+            )
 
     def align(self, *, text, audio, language=None, calibration=None):
         """Align a complete mono recording with its transcript, offline by default.

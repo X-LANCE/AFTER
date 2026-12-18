@@ -2,6 +2,7 @@
 
 import torch
 
+from .gmm import text_distribution
 from .hmm import viterbi_step
 
 
@@ -36,14 +37,10 @@ class Tracker:
 
     @torch.no_grad()
     def update(self, row):
-        if (
-            row.ndim != 2
-            or row.shape[0] != len(self.indices)
-            or not bool(torch.isfinite(row).all() and (row >= 0).all() and (row.sum(-1) > 0).all())
-        ):
-            raise ValueError("Expected finite attention [selected_head, visible_key]")
+        if row.ndim != 2 or row.shape[0] != len(self.indices):
+            raise ValueError("Expected attention [selected_head, visible_key]")
+        a = text_distribution(row)
         log_q = self.hmm.model.log_probabilities(row.shape[-1], head_indices=self.indices).float()
-        a = row.float() / row.float().sum(-1, keepdim=True)
         self.scores, ptr = advance(self.scores, reverse_kl(a, log_q), self.transitions)
         self.history.append(ptr)
         return self.scores.argmax(-1)
@@ -79,8 +76,14 @@ def frame_states(emissions, transitions, *, lookahead, offline):
         scores, ptr = advance(scores, row, transitions)
         endpoints.append(scores.argmax(-1))
         pointers.append(ptr)
-    residual = []
-    for t in range(len(endpoints)):
-        publish = min(t + lookahead, len(endpoints) - 1)
-        residual.append(traceback(endpoints[publish], pointers[t + 1 : publish + 1]))
-    return torch.stack(endpoints), torch.stack(residual)
+    endpoints = torch.stack(endpoints)
+    return endpoints, delayed_states(endpoints, pointers, range(len(endpoints)), lookahead)
+
+
+def delayed_states(endpoints, pointers, steps, lookahead):
+    """Trace back across all tracker updates, counting delay in accepted frames."""
+    result = []
+    for t, step in enumerate(steps):
+        end = min(t + lookahead, len(steps) - 1)
+        result.append(traceback(endpoints[end], pointers[step + 1 : steps[end] + 1]))
+    return torch.stack(result)

@@ -67,15 +67,8 @@ class Controller:
         return self._density[layer]
 
     @torch.no_grad()
-    def control_rows_with_bias(
-        self,
-        *,
-        layer_index,
-        observation_logits,
-        controlled,
-        last_state=None,
-    ):
-        """Rows are [selected head, visible key] in the configured order for this layer."""
+    def track_rows(self, layer_index, observation_logits, last_state=None):
+        """Advance once per row and retain the raw endpoint before any prompt constraint."""
         flat = layer_index * self.heads_per_layer + self.selected_by_layer[layer_index]
         transitions = self.transition_probabilities[flat]
         scores = self._batched_scores.get(layer_index)
@@ -85,18 +78,30 @@ class Controller:
             q = self._log_q(layer_index, flat, a.shape[-1])
             scores, ptr = advance(scores, reverse_kl(a / a.sum(-1, keepdim=True), q), transitions)
             path.append(ptr)
-        state = scores.argmax(-1)
+        endpoint = state = scores.argmax(-1)
         if last_state is not None:
             state = torch.as_tensor(last_state, device=flat.device, dtype=torch.long).expand_as(
                 flat
             )
+            if not ((state >= 0) & (state < scores.shape[1])).all():
+                raise ValueError("Prompt terminal state outside visible text")
             chosen = scores.gather(1, state[:, None])
             if not torch.isfinite(chosen).all():
                 raise ValueError("Unreachable prompt terminal state")
             scores = torch.full_like(scores, -torch.inf).scatter_(1, state[:, None], chosen)
-        results = []
         self._batched_scores[layer_index] = scores
         self._batched_states[layer_index] = state
+        return endpoint, path
+
+    @torch.no_grad()
+    def control_rows_with_bias(
+        self, *, layer_index, observation_logits, controlled, last_state=None
+    ):
+        """Rows are [selected head, visible key] in the configured order for this layer."""
+        _, path = self.track_rows(layer_index, observation_logits, last_state)
+        state = self._batched_states[layer_index]
+        flat = layer_index * self.heads_per_layer + self.selected_by_layer[layer_index]
+        results = []
         for ptr, row, apply in reversed(
             list(zip(path, observation_logits, controlled, strict=True))
         ):
