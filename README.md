@@ -8,13 +8,14 @@
 
 </div>
 
-In full-duplex dialogue, a voice assistant must deliver long or difficult
-replies without skipping or repeating words. When a user interrupts, it also
-needs to know how much of its reply it has spoken. The attention patterns of selected heads in a pretrained
-autoregressive text-to-speech (TTS) model provide evidence of its current
-position in the text. **AFTER** uses this intrinsic alignment feedback to guide decoding
-and estimate when each word or character is spoken, without fine-tuning
-the TTS model.
+Autoregressive text-to-speech (TTS) models can stream high-quality speech
+for full-duplex dialogue, yet two challenges remain: reliably synthesizing
+difficult or long responses, and tracking how much of a reply was spoken
+before an interruption. Addressing both through retraining or fine-tuning is
+costly, while a pretrained TTS model’s attention already encodes text–speech
+correspondence. **AFTER** uses this intrinsic alignment feedback for robust
+decoding (**ACI 2**) and offline or online alignment (**Alignment
+Calibration**) while keeping the pretrained model frozen.
 
 ![AFTER infers alignment states from attention. ACI 2 guides decoding, and alignment calibration estimates word or character boundaries.](docs/overview.svg)
 
@@ -30,7 +31,7 @@ remained comparable, with under **1%** overhead in the fused inference benchmark
 On recorded and generated speech, offline
 **Alignment Calibration** reduced mean boundary error from **293 to 45 ms**
 for English words and from **278 to 48 ms** for Chinese characters. With two
-frames of lookahead, the corresponding errors were **56 and 55 ms**.
+speech steps of lookahead, the corresponding errors were **56 and 55 ms**.
 These averages give equal weight to the four full-text models in the paper
 and the two speech sources.
 
