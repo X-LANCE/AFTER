@@ -80,7 +80,7 @@
   }
 
   app.innerHTML = `
-    <p class="mod-intro section-lead">Modern TTS models trained on large, diverse speech corpora learn attention patterns that a hard alignment window can disrupt. Even as a head tracks the word being spoken, it may still attend to the start or end of the text. To guide decoding more precisely, we first fit a Gaussian mixture hidden Markov model (GMM-HMM) to each head. One component follows the inferred text position, while two capture persistent attention near the text boundaries.</p>
+    <p class="mod-intro section-lead">Attention patterns vary widely across heads in a pretrained TTS model, often combining a moving peak over the text with stationary attention sinks near the text boundaries. Without alignment labels, we fit a per-head Gaussian mixture hidden Markov model (GMM-HMM) to speech-to-text attention on paired text and speech to identify reliable alignment heads and infer their latent alignment states during synthesis.</p>
     <div class="mod-comparison" aria-label="Attention models for four speech backbones"></div>
     <details class="method-details after-disclosure">
       <summary>Method Essentials</summary>
