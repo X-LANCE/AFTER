@@ -3,8 +3,8 @@ samples:
   zh: 809
 units:
   en: 9178
-  zh: 9620
-reference: MFA words
+  zh: 16036
+reference: MFA text units
 metric: boundary_mae_ms
 profiles:
   # Four full-text systems in the paper mean

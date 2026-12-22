@@ -37,8 +37,8 @@ Evaluation data
 
 The alignment texts and Real recording references come from Seed-TTS-Eval
 (ByteDance, https://github.com/BytedanceSpeech/seed-tts-eval). Real includes
-manifests and Montreal Forced Aligner word intervals. Obtain original
-recordings separately and observe the applicable dataset terms, including
+manifests and Montreal Forced Aligner intervals for English words and
+Chinese characters. Obtain original recordings separately and observe the applicable dataset terms, including
 those of Common Voice and DiDiSpeech-2. Extended English hard targets draw
 on TwistList (Loakman, Tang and Lin, ACL 2023) and English adaptations of
 Seed-TTS hard targets.

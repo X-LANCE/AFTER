@@ -52,7 +52,6 @@ def alignment_scores(item, prediction):
     source = clean(item["text"])
     units = unit_character_spans(source, [clean(t) for t in prediction["units"]])
     refs = unit_character_spans(source, [clean(t) for _, _, t in item["units"]])
-    # One MFA interval can span multiple predicted characters.
     starts, ends = {}, {}
     for (i, j), (a, b) in zip(units, prediction["boundaries"], strict=True):
         starts[i], ends[j] = a[0], b[0]

@@ -324,8 +324,8 @@ root. No original recordings or prompt audio are included. The 400 English hard 
 TwistList entries and 200 localized repetitions. Supply the English prompt
 transcripts from the official metadata keyed by prompt WAV stem. Prompt
 digests are verified before synthesis. The calibration test contains 863
-English and 809 Mandarin recordings, with MFA word intervals excluding
-silences and unknown words. It requires the **target** recordings.
+English and 809 Mandarin recordings. Use the **target** recordings for Real.
+Both Real and Free use MFA intervals for English words and Chinese characters.
 
 ```python
 from after_tts.evaluation import materialize, seed_prompts
@@ -375,14 +375,11 @@ Use weights and evaluation data from the same release. The paper averages
 the four full-text profiles marked in the [evaluation preset](../configs/evaluation/alignment.yaml).
 Report the remaining profiles separately.
 
-Real uses one target recording per text.
-Compare the first and last predicted boundaries for each MFA word
-interval. In Mandarin, one word can span multiple characters. Free uses
-the same 1,672 texts with 64 held-out prompt speakers per language, one
-synthesis per text per profile (seed 20260810). Its MFA targets follow the
-generated speech at text-unit resolution. Average start and end errors over
-all reference intervals within each language and domain. For the combined
-score, average Real and Free equally within each profile.
+Real uses one recording per text. Free uses the same 1,672 texts with 64
+held-out prompt speakers per language and one synthesis per text per profile
+(seed 20260810). Within each language and domain, average the absolute
+differences between predicted and reference start and end times over all
+intervals. Give Real and Free equal weight within each profile.
 
 ```python
 import json
@@ -413,17 +410,17 @@ print(summarize(error for row, pred in pairs for error in alignment_scores(row, 
 ```
 
 Pass `None` in place of `Calibration.online(2)` for the uncalibrated zero-lookahead baseline.
-Report boundary MAE in milliseconds and coverage. Real has 9,178 English and
-9,620 Chinese reference intervals. Free has 9,182 English and 16,036
-Chinese intervals per profile.
+Report boundary MAE in milliseconds and coverage. Real has 9,178 English word
+intervals and Free has 9,182 per profile. Both have 16,036 Chinese character
+intervals.
 
 ### Evaluate speech synthesis
 
 Use `speak --evaluation hard` or `speak --evaluation long` for the benchmark
 length limits. Run each configured seed with `--seed` in its own output
 directory. Obtain zh-hard and Long-TTS-Eval separately. The Long-TTS-Eval
-comparison uses Qwen3-TTS 0.6B streaming, Qwen3-TTS 1.7B in both input modes
-and VoxCPM2 with full-text input.
+comparison covers five configurations. Qwen3-TTS 0.6B and 1.7B each use
+full-text and streaming input. VoxCPM2 uses full-text input.
 
 Keep the 68 English and 65 Mandarin utterance IDs specified in the
 Long-TTS-Eval protocol. Each trial uses the two recognizers listed in `best`.
