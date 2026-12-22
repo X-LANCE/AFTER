@@ -3,17 +3,17 @@
   const recordings = window.AFTER_ALIGNMENT;
   if (!root || !recordings?.length) return;
 
-  const calibrated = "Four encoders track changes in the heads’ context vectors. A causal LSTM uses these features, the Viterbi positions, their changes and their spread to correct the mean position.";
+  const calibrated = "A causal LSTM uses the selected heads’ outputs and inferred alignment states to predict a residual correction to their mean coordinate at each speech step.";
   const configs = [
     ["mfa", "MFA", "Montreal Forced Aligner", ""],
     ["forced", "Qwen Aligner", "Qwen3-ForcedAligner", ""],
     ["absolute", "Absolute · 0", "Predicting text position directly from head activations",
-      "The absolute baseline estimates text position from the four heads’ context vectors and their changes, without using Viterbi positions."],
+      "The absolute baseline estimates the alignment coordinate from the selected head outputs alone, without using the inferred alignment states."],
     ["online-0", "Calibrated · 0", "Correcting the HMM estimate of text position", calibrated],
     ["online-1", "Calibrated +1", "Correcting the HMM estimate of text position", calibrated],
     ["online-2", "Calibrated +2", "Correcting the HMM estimate of text position", calibrated],
     ["offline", "Calibrated · offline", "Correcting the HMM estimate with the whole utterance",
-      "A bidirectional LSTM reads the four heads’ context vectors and HMM position estimates across the recording. It predicts a correction to their mean position at each speech step."]
+      "A bidirectional LSTM uses the selected heads’ outputs and inferred alignment states across the utterance to predict a residual correction to their mean coordinate at each speech step."]
   ];
   root.innerHTML = `<div class="al-player">
     <div class="al-top"><div class="al-model-group"><label class="al-model">Backbone <select aria-label="Alignment backbone"></select></label><span class="al-rate"></span></div><label class="al-pick">Example <select aria-label="Alignment example"></select></label></div>
@@ -46,7 +46,7 @@
     <details class="method-details after-disclosure">
       <summary>Method Essentials</summary>
       <div class="method-math">
-<section class="method-math-part"><h4>From position to time</h4><p>Viterbi decoding gives each head a text position. Offline decoding uses the whole utterance. Online decoding looks ahead by zero, one or two speech frames. The calibrator combines these positions with each head’s weighted value vector before the output projection to learn a correction ${window.afterMath("method-16")} to their mean ${window.afterMath("method-17")}. Each calibrator has fewer than one million parameters. We train it from scratch on recorded and generated speech using MFA boundaries as targets.</p><p>The coordinate gives each spoken unit and each gap its own interval, so it can track progress through a pause. In the figure, the correction moves the estimated position from the second word into the silence that follows it.</p><p><img class="al-calibration-figure" src="media/alignment/calibration-figure.png" width="1644" height="697" alt="The calibrator shifts the HMM estimate from 3.71 inside word 2 to 4.25 in the following gap. During training, MFA boundaries provide the reference trajectory."></p><div class="method-equation">${window.afterMath("method-18")}</div><p>Here ${window.afterMath("method-19")} counts English words or Chinese characters. Interpolated crossings at ${window.afterMath("method-20")} and ${window.afterMath("method-21")} give the start and end of unit ${window.afterMath("method-22")}.</p></section>
+<section class="method-math-part"><h4>From position to time</h4><p>To bridge discrete text units and speech steps, we define a continuous alignment coordinate where each spoken unit and each intervening gap occupies its own interval. Keeping the TTS model and fitted HMMs frozen, the lightweight calibrator combines the selected heads’ outputs with their inferred coordinates to predict a residual correction ${window.afterMath("method-16")} to the mean coordinate ${window.afterMath("method-17")}, supervised by Montreal Forced Aligner (MFA) boundaries. At inference, clipping and monotonicity constraints produce the calibrated coordinate, from which unit start and end timestamps are recovered.</p><p><img class="al-calibration-figure" src="media/alignment/calibration-figure.png?v=2" width="2050" height="968" alt="Alignment calibration adds a learned residual correction to the mean coordinate inferred by the HMMs, supervised by MFA boundaries, and uses the monotonic calibrated coordinate at inference to recover unit timestamps."></p><div class="method-equation">${window.afterMath("method-18")}</div><p>Here ${window.afterMath("method-19")} counts English words or Chinese characters. Interpolated crossings at ${window.afterMath("method-20")} and ${window.afterMath("method-21")} give the start and end of unit ${window.afterMath("method-22")}.</p></section>
       </div>
     </details>`;
   const get = name => root.querySelector(name);

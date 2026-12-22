@@ -76,8 +76,6 @@
 #method-app .method-step { white-space: nowrap; font-variant-numeric: tabular-nums; }
 #method-app .method-step strong { color: var(--method-label); font-weight: 500; }
 #method-app .method-anchor { white-space: nowrap; }
-#method-app .method-caption { color: var(--method-muted); line-height: 1.55; }
-#method-app .method-caption { font-size: .85rem; margin: 11px 0 0; max-width: 86ch; }
 #method-app .method-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 680px) {

@@ -186,7 +186,7 @@
     <label class="ls-picker"><span class="ls-field-label">Example</span><select aria-label="Listening example"></select></label>
   </div>
   <div class="ls-body"></div>
-  <p class="ls-protocol">Each example uses the lower edit count from two ASR transcripts, scored on English words or Chinese characters. Matches follow Qwen3-ForcedAligner<sup class="cite"><a aria-label="Reference 6" href="#ref-qwen-aligner">[6]</a></sup> timestamps during playback. ASR can mishear speech. See the <a href="#performance">overview</a> for corpus scores.</p>
+  <p class="ls-protocol">Each example uses the lower edit count from two ASR transcripts, scored on English words or Chinese characters. Matches follow Qwen3-ForcedAligner<sup class="cite"><a aria-label="Reference 6" href="#ref-qwen-aligner">[6]</a></sup> timestamps during playback. ASR can mishear speech. See the <a href="#show-synthesis">ACI 2 results</a> for corpus scores.</p>
   <dialog class="ls-list" aria-labelledby="ls-list-title">
     <div class="ls-list-head"><h4 id="ls-list-title">Choose a backbone</h4><button type="button" class="ls-close" aria-label="Close backbone list">×</button></div>
     <div class="ls-list-options"></div>

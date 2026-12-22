@@ -27,10 +27,10 @@
   }
 
   root.innerHTML = `
-    <figure class="method-figure" aria-label="Animated adaptive attention control from Figure 2">
+    <figure class="method-figure" aria-label="ACI 2 attention replay for two Qwen3-TTS heads">
       <div class="method-bar">
         <div>
-          <div class="method-micro">Figure 2 · Qwen3-TTS inference</div>
+          <div class="method-micro">Qwen3-TTS inference</div>
           <h3>Attention control at one speech step</h3>
         </div>
         <div class="method-heads" role="group" aria-label="Attention head in layer four">
@@ -60,10 +60,9 @@
         <button class="method-restart" type="button" aria-label="Replay attention from step 1" title="Replay from step 1">↺</button>
         <span class="method-step">Speech step <strong></strong></span>
         <input class="method-slider" type="range" min="1" max="${steps}" value="64" step="1" aria-label="Speech step">
-        <button class="method-anchor" type="button" title="Show the step illustrated in Figure 2">Step 64</button>
+        <button class="method-anchor" type="button" title="Pause at speech step 64">Step 64</button>
       </div>
     </figure>
-    <p class="method-caption">Figure 2 in the paper shows step 64.</p>
     <details class="method-details after-disclosure">
       <summary>Method Essentials</summary>
       <div class="method-math">
